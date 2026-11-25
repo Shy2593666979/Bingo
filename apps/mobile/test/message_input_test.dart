@@ -390,4 +390,70 @@ void main() {
     expect(find.byTooltip('更多功能'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
   });
+
+  testWidgets(
+      'falls back to file ASR when realtime ASR finishes with empty text',
+      (tester) async {
+    final gateway = _EmptyRealtimeFallbackGateway();
+    String? resolvedText;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: MessageInput(
+              enabled: true,
+              speechGateway: gateway,
+              onSend: (_) {},
+              onVoiceSend: (voice) async {
+                final resolved = await voice.resolve();
+                resolvedText = resolved.text;
+              },
+              onCall: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('按住说话')),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    unawaited(messenger.handlePlatformMessage(
+      'bingo/audio_stream',
+      const StandardMethodCodec().encodeSuccessEnvelope(Uint8List(32000)),
+      (_) {},
+    ));
+    await tester.pump();
+    await gesture.up();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump();
+
+    expect(gateway.fileAsrCalls, 1);
+    expect(resolvedText, '兜底识别出的内容');
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+class _EmptyRealtimeFallbackGateway
+    implements SpeechGateway, RealtimeSpeechGateway {
+  int fileAsrCalls = 0;
+
+  @override
+  Future<RealtimeTranscriptionSession> startRealtimeTranscription() async =>
+      _FakeRealtimeSession();
+
+  @override
+  Future<String> transcribe(Uint8List wavAudio) async {
+    fileAsrCalls++;
+    return '兜底识别出的内容';
+  }
 }

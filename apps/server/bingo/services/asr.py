@@ -185,27 +185,30 @@ class RealtimeAsrProxy:
             if event_type == "result-generated":
                 sentence = event.get("payload", {}).get("output", {}).get("sentence") or {}
                 text = str(sentence.get("text", "")).strip()
-                if sentence.get("end_time") is not None:
+                stash = sentence.get("stash") or {}
+                stash_text = str(stash.get("text", "")).strip() if isinstance(stash, dict) else ""
+                is_final = (
+                    sentence.get("end_time") is not None or sentence.get("sentence_end") is True
+                )
+                if is_final:
                     if text:
                         sentences.append(text)
-                    latest_partial = ""
+                    latest_partial = stash_text
                 else:
-                    latest_partial = text
+                    latest_partial = text or stash_text
                 if not self._sentence_events:
                     await client.send_json(
-                        {"type": "partial", "text": "".join(sentences) + latest_partial}
+                        {"type": "partial", "text": _combine_transcript(sentences, latest_partial)}
                     )
                 if self._sentence_events:
                     await client.send_json(
                         {
-                            "type": "sentence"
-                            if sentence.get("end_time") is not None
-                            else "speech_partial",
+                            "type": "sentence" if is_final else "speech_partial",
                             "text": text,
                         }
                     )
             elif event_type == "task-finished":
-                transcript = "".join(sentences) or latest_partial
+                transcript = _combine_transcript(sentences, latest_partial)
                 await client.send_json({"type": "completed", "text": transcript})
                 return
 
@@ -267,6 +270,15 @@ def _parse_command(raw: str | None) -> str:
 async def _send_error(client: WebSocket, message: str) -> None:
     with suppress(RuntimeError, WebSocketDisconnect):
         await client.send_json({"type": "error", "message": message})
+
+
+def _combine_transcript(sentences: list[str], partial: str) -> str:
+    committed = "".join(sentences)
+    if not partial:
+        return committed
+    if committed.endswith(partial):
+        return committed
+    return committed + partial
 
 
 def _duration_ms(started_at: float) -> int:

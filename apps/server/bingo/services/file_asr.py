@@ -1,5 +1,6 @@
 import base64
 import logging
+import struct
 import time
 
 import httpx
@@ -12,6 +13,32 @@ from bingo.services.logging import log_event
 logger = logging.getLogger(__name__)
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
 MIN_WAV_BYTES = 44
+_SILENCE_PEAK_THRESHOLD = 60
+
+
+def _is_silent_pcm_wav(audio: bytes) -> bool:
+    """Detect pure/near-zero 16-bit PCM WAV buffers so ASR does not hallucinate filler text."""
+    if len(audio) < 44 + 320 or audio[:4] != b"RIFF" or audio[8:12] != b"WAVE":
+        return False
+    audio_format, _, _, _, _, bits_per_sample = struct.unpack_from("<HHIIHH", audio, 20)
+    if audio_format != 1 or bits_per_sample != 16:
+        return False
+    data_offset = audio.find(b"data", 36)
+    if data_offset < 0 or data_offset + 8 >= len(audio):
+        return False
+    pcm = memoryview(audio)[data_offset + 8 :]
+    usable = len(pcm) - (len(pcm) % 2)
+    if usable < 320:
+        return False
+    # Sample every 4th int16 frame for fast O(N/4) peak check.
+    peak = 0
+    for offset in range(0, usable, 8):
+        sample = abs(struct.unpack_from("<h", pcm, offset)[0])
+        if sample > peak:
+            peak = sample
+            if peak >= _SILENCE_PEAK_THRESHOLD:
+                return False
+    return True
 
 
 async def transcribe_audio(
@@ -27,6 +54,8 @@ async def transcribe_audio(
         raise ServiceError(status_code=413, detail="录音过长，请缩短后重试")
     if content_type.split(";", 1)[0] != "audio/wav":
         raise ServiceError(status_code=415, detail="仅支持 WAV 录音")
+    if _is_silent_pcm_wav(audio):
+        raise ServiceError(status_code=422, detail="没有检测到有效语音，请检查麦克风后重试")
     data_url = "data:audio/wav;base64," + base64.b64encode(audio).decode("ascii")
     payload = {
         "model": settings.asr.file.model,

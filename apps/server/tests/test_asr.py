@@ -1,8 +1,11 @@
+import io
+import wave
 from typing import Any
 
 import pytest
 
-from bingo.services.asr import RealtimeAsrProxy
+from bingo.services.asr import RealtimeAsrProxy, _combine_transcript
+from bingo.services.file_asr import _is_silent_pcm_wav
 
 
 class _FailingConnection:
@@ -44,3 +47,28 @@ async def test_realtime_asr_bypasses_environment_proxy(monkeypatch: pytest.Monke
 
     assert options["proxy"] is None
     assert client.events[0]["type"] == "error"
+
+
+def test_combine_transcript_keeps_trailing_partial_after_committed_sentences() -> None:
+    combined = _combine_transcript(["我觉得一号是狼人。"], "建议直接投他")
+    assert combined == "我觉得一号是狼人。建议直接投他"
+    assert _combine_transcript(["我觉得一号是狼人。"], "是狼人。") == "我觉得一号是狼人。"
+    assert _combine_transcript([], "我选真心话") == "我选真心话"
+
+
+def test_file_asr_detects_pure_silence_wav_without_rejecting_speech() -> None:
+    silent_buf = io.BytesIO()
+    with wave.open(silent_buf, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+        wav.writeframes(b"\x00\x00" * 1600)
+    assert _is_silent_pcm_wav(silent_buf.getvalue()) is True
+
+    loud_buf = io.BytesIO()
+    with wave.open(loud_buf, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+        wav.writeframes(b"\x00\x20" * 1600)
+    assert _is_silent_pcm_wav(loud_buf.getvalue()) is False

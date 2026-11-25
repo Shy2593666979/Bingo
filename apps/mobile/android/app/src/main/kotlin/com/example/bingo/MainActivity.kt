@@ -935,6 +935,12 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun startAudioCapture(result: MethodChannel.Result) {
+        audioThread?.let { previous ->
+            if (previous.isAlive) {
+                runCatching { previous.join(250) }
+            }
+            audioThread = null
+        }
         val minBuffer = AudioRecord.getMinBufferSize(
             AUDIO_SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
@@ -945,7 +951,7 @@ class MainActivity : FlutterActivity() {
             result.error("audio_unavailable", "无法初始化手机麦克风", null)
             return
         }
-        val bufferSize = maxOf(minBuffer, AUDIO_CHUNK_BYTES * 2)
+        val bufferSize = maxOf(minBuffer, AUDIO_CHUNK_BYTES * 4)
         val recorder = try {
             AudioRecord(
                 if (callAudio) {
@@ -975,7 +981,7 @@ class MainActivity : FlutterActivity() {
         } else {
             null
         }
-        val noiseSuppressor = if (callAudio && NoiseSuppressor.isAvailable()) {
+        val noiseSuppressor = if (NoiseSuppressor.isAvailable()) {
             NoiseSuppressor.create(recorder.audioSessionId)?.apply { enabled = true }
         } else {
             null
@@ -1007,7 +1013,6 @@ class MainActivity : FlutterActivity() {
 
     private fun stopAudioCapture() {
         recording = false
-        audioThread = null
     }
 
     private fun startCallAudio(arguments: Any?, result: MethodChannel.Result) {
@@ -1310,7 +1315,7 @@ class MainActivity : FlutterActivity() {
         const val NOTIFICATION_REQUEST = 9022
         const val AUDIO_PERMISSION_REQUEST = 9023
         const val AUDIO_SAMPLE_RATE = 16000
-        const val AUDIO_CHUNK_BYTES = 3200
+        const val AUDIO_CHUNK_BYTES = 1600
         const val CALL_OUTPUT_SAMPLE_RATE = 24000
         const val CALL_OUTPUT_CHUNK_BYTES = 4800
         const val COMPANION_NOTIFICATION_CHANNEL = "bingo_companion"

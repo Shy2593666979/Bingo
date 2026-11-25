@@ -23,6 +23,7 @@ class MessageInput extends StatefulWidget {
     required this.enabled,
     required this.onSend,
     this.onVoiceSend,
+    this.onVoiceRecordStart,
     required this.speechGateway,
     required this.onCall,
     this.onGallery,
@@ -43,6 +44,7 @@ class MessageInput extends StatefulWidget {
   final bool enabled;
   final ValueChanged<String> onSend;
   final Future<void> Function(RecordedVoice voice)? onVoiceSend;
+  final VoidCallback? onVoiceRecordStart;
   final SpeechGateway speechGateway;
   final VoidCallback onCall;
   final VoidCallback? onGallery;
@@ -76,7 +78,7 @@ class MessageInputState extends State<MessageInput> {
   RealtimeTranscriptionSession? _realtimeSession;
   Future<RealtimeTranscriptionSession?>? _realtimeStartOperation;
   Future<void>? _startOperation;
-  final List<Uint8List> _pendingRealtimeAudio = [];
+  List<Uint8List> _pendingRealtimeAudio = [];
   int _captureGeneration = 0;
   bool _voiceMode = true;
   bool _pointerDown = false;
@@ -200,6 +202,7 @@ class MessageInputState extends State<MessageInput> {
 
   void _handlePointerDown(PointerDownEvent event) {
     if (!widget.enabled || _transcribing || _recording) return;
+    widget.onVoiceRecordStart?.call();
     unawaited(HapticFeedback.mediumImpact());
     _pointerDown = true;
     _releaseAction = _VoiceReleaseAction.send;
@@ -242,7 +245,8 @@ class MessageInputState extends State<MessageInput> {
     final generation = ++_captureGeneration;
     _audio = BytesBuilder(copy: false);
     _realtimeSession = null;
-    _pendingRealtimeAudio.clear();
+    final pendingAudio = <Uint8List>[];
+    _pendingRealtimeAudio = pendingAudio;
     if (mounted) {
       setState(() => _recording = true);
       _showVoiceOverlay();
@@ -252,6 +256,7 @@ class MessageInputState extends State<MessageInput> {
       _realtimeStartOperation = _adoptRealtime(
         _openRealtime(speechGateway as RealtimeSpeechGateway),
         generation,
+        pendingAudio,
       );
     } else {
       _realtimeStartOperation = Future.value(null);
@@ -279,7 +284,7 @@ class MessageInputState extends State<MessageInput> {
       _audioSubscription = null;
       await _realtimeSession?.cancel();
       _realtimeSession = null;
-      _pendingRealtimeAudio.clear();
+      pendingAudio.clear();
       if (mounted) {
         setState(() => _recording = false);
         _removeVoiceOverlay();
@@ -301,18 +306,20 @@ class MessageInputState extends State<MessageInput> {
   Future<RealtimeTranscriptionSession?> _adoptRealtime(
     Future<RealtimeTranscriptionSession?> operation,
     int generation,
+    List<Uint8List> pendingAudio,
   ) async {
     final session = await operation;
     if (session == null) return null;
     if (generation != _captureGeneration) {
       await session.cancel();
+      pendingAudio.clear();
       return null;
     }
     _realtimeSession = session;
-    for (final chunk in _pendingRealtimeAudio) {
+    for (final chunk in pendingAudio) {
       session.addAudio(chunk);
     }
-    _pendingRealtimeAudio.clear();
+    pendingAudio.clear();
     return session;
   }
 
@@ -332,7 +339,7 @@ class MessageInputState extends State<MessageInput> {
       return;
     }
     await _deviceChannel.invokeMethod<void>('stopAudioCapture');
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await Future<void>.delayed(const Duration(milliseconds: 120));
     await _audioSubscription?.cancel();
     _audioSubscription = null;
     final pcm = _audio.takeBytes();
@@ -341,6 +348,8 @@ class MessageInputState extends State<MessageInput> {
         _recording = false;
         _releaseAction = _VoiceReleaseAction.send;
       });
+    } else {
+      _recording = false;
     }
     if (action == _VoiceReleaseAction.cancel) {
       _captureGeneration++;
@@ -366,22 +375,23 @@ class MessageInputState extends State<MessageInput> {
     if (action == _VoiceReleaseAction.send && widget.onVoiceSend != null) {
       final wav = _pcmToWav(pcm);
       final speech = widget.speechGateway;
+      final activeRealtime = _realtimeSession;
       final realtimeStart = _realtimeStartOperation;
       _realtimeSession = null;
-      // A late realtime connection must still receive this recording's buffer.
       if (mounted) {
         setState(() => _transcribing = false);
         _removeVoiceOverlay();
         final voice =
             RecordedVoice('', wav, pcm.length * 1000 ~/ _bytesPerSecond,
                 transcribe: () async {
-          final realtime = await realtimeStart;
+          final realtime = activeRealtime ?? await realtimeStart;
           if (realtime != null) {
             try {
-              return await realtime.finish();
+              final text = (await realtime.finish()).trim();
+              if (text.isNotEmpty) return text;
             } catch (_) {/* Fall back to file ASR. */}
           }
-          return speech.transcribe(wav);
+          return (await speech.transcribe(wav)).trim();
         });
         unawaited(widget.onVoiceSend!(voice).catchError((Object error) {
           if (mounted) _showVoiceError('语音发送失败，请重试');
@@ -397,17 +407,19 @@ class MessageInputState extends State<MessageInput> {
     try {
       var text = '';
       try {
-        final realtimeSession = await _realtimeStartOperation;
+        final activeRealtime = _realtimeSession;
+        final realtimeSession = activeRealtime ?? await _realtimeStartOperation;
         _realtimeSession = null;
         _pendingRealtimeAudio.clear();
         if (realtimeSession != null) {
           try {
-            text = await realtimeSession.finish();
+            text = (await realtimeSession.finish()).trim();
           } on Exception {
-            text = await widget.speechGateway.transcribe(_pcmToWav(pcm));
+            text = '';
           }
-        } else {
-          text = await widget.speechGateway.transcribe(_pcmToWav(pcm));
+        }
+        if (text.isEmpty) {
+          text = (await widget.speechGateway.transcribe(_pcmToWav(pcm))).trim();
         }
       } catch (_) {
         if (action != _VoiceReleaseAction.send || widget.onVoiceSend == null) {
