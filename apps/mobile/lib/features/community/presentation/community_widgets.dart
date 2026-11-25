@@ -27,10 +27,32 @@ String companionShareDescription(CommunityShare share) {
 
 class SharedCompanionAvatar extends StatelessWidget {
   const SharedCompanionAvatar(
-      {required this.share, required this.gateway, this.size = 72, super.key});
+      {required this.share,
+      required this.gateway,
+      this.size = 72,
+      this.cornerRadius,
+      super.key});
   final CommunityShare share;
   final CommunityGateway gateway;
   final double size;
+  final double? cornerRadius;
+
+  static const _warmBackdrops = <Color>[
+    Color(0xFFFDE6DA), // Soft peach
+    Color(0xFFFDF0D4), // Warm honey
+    Color(0xFFFAE4E0), // Soft blush
+    Color(0xFFF5ECE2), // Warm cream
+    Color(0xFFF8E8DC), // Soft apricot
+  ];
+
+  static Color backdropFor(String id) {
+    var hash = 2166136261;
+    for (final unit in id.codeUnits) {
+      hash = ((hash ^ unit) * 16777619) & 0xFFFFFFFF;
+    }
+    return _warmBackdrops[hash % _warmBackdrops.length];
+  }
+
   @override
   Widget build(BuildContext context) {
     const allowed = roleAvatarFiles;
@@ -40,26 +62,26 @@ class SharedCompanionAvatar extends StatelessWidget {
         fit: BoxFit.cover);
     return AvatarFrame(
         size: size,
+        cornerRadius: cornerRadius,
+        color: backdropFor(share.id),
         child: SizedBox.square(
             dimension: size,
-            child: ColoredBox(
-                color: const Color(0xFFEDE2D6),
-                child: Transform.scale(
-                    scale: allowed.contains(share.avatarAsset) ? 1.38 : 1,
-                    alignment: Alignment.topCenter,
-                    child: share.hasAvatar
-                        ? Image.network(
-                            communityListAvatarUrl(gateway, share.id),
-                            gaplessPlayback: true,
-                            fit: BoxFit.cover,
-                            cacheWidth: 320,
-                            headers: {
-                              if (gateway.communityAccessToken != null)
-                                'Authorization':
-                                    'Bearer ${gateway.communityAccessToken}'
-                            },
-                            errorBuilder: (_, error, stack) => fallback)
-                        : fallback))));
+            child: Transform.scale(
+                scale: allowed.contains(share.avatarAsset) ? 1.12 : 1.04,
+                alignment: const Alignment(0, -0.35),
+                child: share.hasAvatar
+                    ? Image.network(
+                        communityListAvatarUrl(gateway, share.id),
+                        gaplessPlayback: true,
+                        fit: BoxFit.cover,
+                        cacheWidth: 320,
+                        headers: {
+                          if (gateway.communityAccessToken != null)
+                            'Authorization':
+                                'Bearer ${gateway.communityAccessToken}'
+                        },
+                        errorBuilder: (_, error, stack) => fallback)
+                    : fallback)));
   }
 }
 
@@ -119,22 +141,31 @@ class SharedPostImage extends StatelessWidget {
 class CommunityTags extends StatelessWidget {
   const CommunityTags(this.tags, {super.key});
   final List<String> tags;
+
+  static const _chipFills = <Color>[
+    Color(0xFFFCE8DE), // Soft peach chip
+    Color(0xFFFDF0D4), // Warm honey chip
+    Color(0xFFF3E8DE), // Warm oat chip
+  ];
+
   @override
   Widget build(BuildContext context) => Wrap(
-      spacing: 5,
+      spacing: 6,
       runSpacing: 6,
-      children: tags
-          .map((tag) => Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      children: [
+        for (var i = 0; i < tags.length; i++)
+          Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
               decoration: BoxDecoration(
-                  color: const Color(0xFFEFE4D8),
-                  borderRadius: BorderRadius.circular(20)),
-              child: Text(tag.startsWith('#') ? tag.substring(1) : tag,
+                  color: _chipFills[i % _chipFills.length],
+                  borderRadius: BorderRadius.circular(14)),
+              child: Text(
+                  tags[i].startsWith('#') ? tags[i].substring(1) : tags[i],
                   style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF5A5048),
-                      fontWeight: FontWeight.w600))))
-          .toList());
+                      fontSize: 11.5,
+                      color: Color(0xFF5D4C41),
+                      fontWeight: FontWeight.w600)))
+      ]);
 }
 
 class CommunityEmpty extends StatelessWidget {
@@ -153,7 +184,7 @@ class CommunityEmpty extends StatelessWidget {
         Container(
             padding: const EdgeInsets.all(20),
             decoration: const BoxDecoration(
-                color: Color(0xFFEDE7EB), shape: BoxShape.circle),
+                color: Color(0xFFF3E6DA), shape: BoxShape.circle),
             child: const Icon(Icons.diversity_1_outlined,
                 size: 36, color: BingoPalette.muted)),
         const SizedBox(height: 17),

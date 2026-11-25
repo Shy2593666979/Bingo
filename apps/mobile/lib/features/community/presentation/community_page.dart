@@ -283,9 +283,18 @@ class CommunityPageState extends State<CommunityPage> {
       return;
     }
     try {
-      await (widget.gateway as CommunityEngagementGateway)
+      final updated = await (widget.gateway as CommunityEngagementGateway)
           .likeCompanion(share.id, !share.liked);
-      if (mounted) await refresh();
+      if (mounted) {
+        setState(() {
+          _items = _items
+              .map((item) => item.id == share.id ? updated : item)
+              .toList();
+          _hotItems = _hotItems
+              .map((item) => item.id == share.id ? updated : item)
+              .toList();
+        });
+      }
     } catch (_) {
       if (mounted) showCenterToast(context, '点赞未能保存，请重试');
     } finally {
