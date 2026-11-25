@@ -15,7 +15,11 @@ from bingo.db.models.community import (
     CommunityReport,
 )
 from bingo.main import create_app
-from bingo.roles.community_catalog import COMMUNITY_CHARACTERS, community_share_id
+from bingo.roles.community_catalog import (
+    BUILTIN_COMMUNITY_CHARACTERS,
+    COMMUNITY_CHARACTERS,
+    community_share_id,
+)
 from tests.api_support import api_payload
 
 PREFIX = "/api/v1"
@@ -461,9 +465,10 @@ def test_permissions_idempotency_favorites_reports_and_pagination(community):
             )
         )
         remaining.extend(third["items"])
-    assert len(remaining) == len(COMMUNITY_CHARACTERS)
+    all_seeded = (*COMMUNITY_CHARACTERS, *BUILTIN_COMMUNITY_CHARACTERS)
+    assert len(remaining) == len(all_seeded)
     assert {item["id"] for item in remaining} == {
-        community_share_id(entry.character.code) for entry in COMMUNITY_CHARACTERS
+        community_share_id(entry.character.code) for entry in all_seeded
     }
     assert third["next_offset"] is None
     assert (

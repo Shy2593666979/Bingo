@@ -1,12 +1,12 @@
 import base64
 import json
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import defer
 from sqlmodel import delete, select, update
 
-from bingo.db.models import Role, RolePreference, User, Voice, new_id
+from bingo.db.models import Role, RolePreference, User, UserCompanion, Voice, new_id
 from bingo.db.models.community import (
     CharacterComment,
     CharacterFavorite,
@@ -16,7 +16,8 @@ from bingo.db.models.community import (
     CommunityReport,
 )
 from bingo.db.repositories import RoleRepository
-from bingo.roles import role_id
+from bingo.roles import BUILTIN_ROLES, role_id
+from bingo.roles.community_catalog import COMMUNITY_AUTHOR_ID
 from bingo.schemas.community import ShareCreate
 from bingo.services.companion_welcome import enqueue_role_welcome
 from bingo.services.context import BinaryAsset
@@ -33,6 +34,21 @@ async def require_share(session, identifier, user, *, allow_own=False):
     return share
 
 
+async def _builtin_source_role(session, share: CharacterShare) -> Role | None:
+    if share.author_id != COMMUNITY_AUTHOR_ID or not share.source_role_id:
+        return None
+    role = await session.get(Role, share.source_role_id)
+    if (
+        role
+        and role.owner_id is None
+        and role.source_publication_id is None
+        and not role.deleted
+        and role.enabled
+    ):
+        return role
+    return None
+
+
 async def share_response(session, share, user, *, detail=False):
     installed = (
         await session.exec(
@@ -43,6 +59,10 @@ async def share_response(session, share, user, *, detail=False):
     ).first()
     installed_role = await session.get(Role, installed.role_id) if installed else None
     installed_id = installed_role.id if installed_role and not installed_role.deleted else None
+    if installed_id is None:
+        builtin_role = await _builtin_source_role(session, share)
+        if builtin_role and await RoleRepository(session).can_access(user, builtin_role):
+            installed_id = builtin_role.id
     favorites = (
         await session.exec(
             select(func.count())
@@ -217,8 +237,18 @@ async def list_shares(session, user, *, query="", scope="all", sort="latest", of
     if scope == "recommended":
         # Install history is deliberate: removing a copy does not turn the same
         # publication into a new discovery. Filtering happens before pagination.
+        owned_builtin_ids = (
+            select(UserCompanion.role_id).where(UserCompanion.user_id == user.id)
+            if user.selective_companions
+            else [role_id(item.code) for item in BUILTIN_ROLES]
+        )
         statement = statement.where(
             CharacterShare.author_id != user.id,
+            or_(
+                CharacterShare.author_id != COMMUNITY_AUTHOR_ID,
+                CharacterShare.source_role_id.is_(None),
+                CharacterShare.source_role_id.not_in(owned_builtin_ids),
+            ),
             CharacterShare.id.not_in(
                 select(CharacterInstall.share_id).where(CharacterInstall.user_id == user.id)
             ),
@@ -277,6 +307,28 @@ async def install(session, user, identifier):
         role = await session.get(Role, existing.role_id)
         if role and not role.deleted:
             return await response_for_user(session, user, role)
+    builtin_role = await _builtin_source_role(session, share)
+    if builtin_role is not None:
+        if await RoleRepository(session).can_access(user, builtin_role):
+            return await response_for_user(session, user, builtin_role)
+        if await session.get(UserCompanion, (user.id, builtin_role.id)) is None:
+            session.add(UserCompanion(user_id=user.id, role_id=builtin_role.id))
+        if existing is None:
+            session.add(
+                CharacterInstall(
+                    user_id=user.id,
+                    share_id=share.id,
+                    role_id=builtin_role.id,
+                )
+            )
+        try:
+            await enqueue_role_welcome(user, session, builtin_role)
+            await session.commit()
+        except IntegrityError:
+            await session.rollback()
+            await session.refresh(user)
+            await session.refresh(share)
+        return await response_for_user(session, user, builtin_role)
     snapshot = json.loads(share.snapshot_json)
     source = await session.get(Role, snapshot.get("voice_source_id"))
     if not source or source.owner_id is not None or source.deleted or not source.enabled:

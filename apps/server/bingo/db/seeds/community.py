@@ -15,6 +15,7 @@ from bingo.db.seeds.voices import legacy_voice_id
 from bingo.db.time import beijing_now
 from bingo.roles import role_id
 from bingo.roles.community_catalog import (
+    BUILTIN_COMMUNITY_CHARACTERS,
     COMMUNITY_AUTHOR_ID,
     COMMUNITY_CHARACTERS,
     community_share_id,
@@ -198,6 +199,83 @@ def seed_community_characters(connection):
             if publication["author_id"] != COMMUNITY_AUTHOR_ID:
                 raise ValueError("Community publication conflicts with a user-owned share")
             # Content follows the catalog; moderation status, dates and interactions are retained.
+            connection.execute(
+                CharacterShare.__table__.update()
+                .where(CharacterShare.id == publication_id)
+                .values(**content)
+            )
+    seed_builtin_community_shares(connection)
+
+
+def seed_builtin_community_shares(connection):
+    """Publish the 12 official built-in companions to Community so unselected ones can be added later."""
+    now = beijing_now()
+    for entry in BUILTIN_COMMUNITY_CHARACTERS:
+        character = entry.character
+        identifier = role_id(character.code)
+        publication_id = community_share_id(character.code)
+        snapshot = {
+            "name": character.name,
+            "character_name": character.name,
+            "prompt": character.background,
+            "background": character.background,
+            "description": character.description,
+            "role_type": character.relationship,
+            "relationship": character.relationship,
+            "personality": character.speaking_style,
+            "speaking_style": character.speaking_style,
+            "categories": list(character.categories),
+            "traits": list(character.personality_tags),
+            "personality_tags": list(character.personality_tags),
+            "voice_source_id": identifier,
+            "voice_id": legacy_voice_id(character.voice),
+            "avatar_asset": character.avatar,
+        }
+        summary = {
+            key: snapshot[key]
+            for key in (
+                "role_type",
+                "personality",
+                "categories",
+                "traits",
+                "avatar_asset",
+                "relationship",
+                "speaking_style",
+                "personality_tags",
+            )
+        }
+        summary.update(title=entry.title, share_tags=list(entry.share_tags), image_count=0)
+        publication = (
+            connection.execute(
+                select(CharacterShare.__table__).where(CharacterShare.id == publication_id)
+            )
+            .mappings()
+            .first()
+        )
+        content = {
+            "author_name": entry.author_name,
+            "name": character.name,
+            "introduction": entry.introduction,
+            "snapshot_json": json.dumps(snapshot, ensure_ascii=False),
+            "summary_json": json.dumps(summary, ensure_ascii=False),
+            "avatar_data": None,
+            "has_avatar": False,
+        }
+        if publication is None:
+            connection.execute(
+                CharacterShare.__table__.insert().values(
+                    id=publication_id,
+                    author_id=COMMUNITY_AUTHOR_ID,
+                    source_role_id=identifier,
+                    request_id=f"seed-builtin:{character.code}",
+                    status="published",
+                    created_at=now,
+                    **content,
+                )
+            )
+        else:
+            if publication["author_id"] != COMMUNITY_AUTHOR_ID:
+                raise ValueError("Official publication conflicts with a user-owned share")
             connection.execute(
                 CharacterShare.__table__.update()
                 .where(CharacterShare.id == publication_id)

@@ -19,6 +19,7 @@ from bingo.db.session import Database
 from bingo.main import create_app
 from bingo.roles import role_id
 from bingo.roles.community_catalog import (
+    BUILTIN_COMMUNITY_CHARACTERS,
     COMMUNITY_AUTHOR_ID,
     COMMUNITY_CHARACTERS,
     community_share_id,
@@ -73,7 +74,7 @@ def test_defaults_stay_twelve_and_chairman_is_only_a_community_publication(clien
     assert all(role["id"] != role_id("chairman") for role in roles + candidates)
     assert client.post(P + f"/roles/{role_id('chairman')}/conversation").status_code == 404
     listing = api_payload(client.get(P + "/community/characters"))
-    assert listing["total"] == len(COMMUNITY_CHARACTERS)
+    assert listing["total"] == len(COMMUNITY_CHARACTERS) + len(BUILTIN_COMMUNITY_CHARACTERS)
     share = next(row for row in listing["items"] if row["id"] == community_share_id("chairman"))
     assert share["id"] == community_share_id("chairman")
     assert share["name"] == CHARACTER.name and share["author_name"] == "Bingo 社区"
@@ -200,7 +201,7 @@ def test_reinitialization_preserves_moderation_dates_and_favorites(client):
         await database.initialize()
         async with database.session_factory() as session:
             shares = (await session.exec(select(CharacterShare))).all()
-            assert len(shares) == len(COMMUNITY_CHARACTERS)
+            assert len(shares) == len(COMMUNITY_CHARACTERS) + len(BUILTIN_COMMUNITY_CHARACTERS)
             publication = await session.get(CharacterShare, share_id)
             assert publication.status == "withdrawn"
             assert publication.created_at.isoformat() == original["created_at"]
@@ -313,7 +314,77 @@ async def test_multiple_community_characters_can_share_the_same_relationship(tmp
             two = await session.get(Role, role_id(another.character.code))
             assert one.id != two.id and one.name != two.name
             assert one.relationship == two.relationship == first.character.relationship
-            assert len((await session.exec(select(CharacterShare))).all()) == 2
+            assert len((await session.exec(select(CharacterShare))).all()) == 2 + len(
+                BUILTIN_COMMUNITY_CHARACTERS
+            )
             assert len(await RoleRepository(session).list_enabled()) == 12
     finally:
         await database.dispose()
+
+
+def test_unselected_builtin_companions_appear_in_community_and_can_be_added_without_duplicates(
+    client,
+):
+    auth = api_payload(
+        client.post(
+            P + "/auth/register",
+            json={
+                "phone": "19900117288",
+                "password": "TestPassword2026",
+                "companion_selection": True,
+            },
+        )
+    )
+    client.headers["Authorization"] = f"Bearer {auth['access_token']}"
+    assert (
+        client.put(
+            P + "/me/user-profile",
+            json={"username": "小新", "birthday": "2000-01-01", "gender": "女"},
+        ).status_code
+        == 200
+    )
+    selected_ids = [role_id("girlfriend"), role_id("boyfriend")]
+    assert (
+        client.post(P + "/onboarding/companions", json={"role_ids": selected_ids}).status_code
+        == 200
+    )
+    drain(client)
+
+    listing = api_payload(client.get(P + "/community/characters", params={"limit": 40}))
+    by_id = {row["id"]: row for row in listing["items"]}
+    # Selected built-ins show as already added, unselected built-ins show as available to add.
+    gf_share = by_id[community_share_id("girlfriend")]
+    bestie_share = by_id[community_share_id("bestie")]
+    assert gf_share["author_name"] == "Bingo 官方"
+    assert gf_share["installed_role_id"] == role_id("girlfriend")
+    assert bestie_share["installed_role_id"] is None
+
+    recommended = api_payload(
+        client.get(P + "/community/characters", params={"scope": "recommended", "limit": 40})
+    )
+    rec_ids = {row["id"] for row in recommended["items"]}
+    assert community_share_id("girlfriend") not in rec_ids
+    assert community_share_id("bestie") in rec_ids
+
+    # Re-installing an already-selected built-in returns the same built-in role without duplicating.
+    reinstalled = api_payload(
+        client.post(P + f"/community/characters/{community_share_id('girlfriend')}/install")
+    )
+    assert reinstalled["id"] == role_id("girlfriend")
+    assert len(api_payload(client.get(P + "/roles"))) == 2
+
+    # Installing an unselected built-in grants the real official built-in role (not a duplicate clone).
+    added = api_payload(
+        client.post(P + f"/community/characters/{community_share_id('bestie')}/install")
+    )
+    assert added["id"] == role_id("bestie")
+    assert added["builtin"] is True
+    assert len(api_payload(client.get(P + "/roles"))) == 3
+    updated_share = api_payload(
+        client.get(P + f"/community/characters/{community_share_id('bestie')}")
+    )
+    assert updated_share["installed_role_id"] == role_id("bestie")
+    recommended_after = api_payload(
+        client.get(P + "/community/characters", params={"scope": "recommended", "limit": 40})
+    )
+    assert community_share_id("bestie") not in {row["id"] for row in recommended_after["items"]}

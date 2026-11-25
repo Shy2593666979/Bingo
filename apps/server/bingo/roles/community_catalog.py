@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from uuid import NAMESPACE_URL, uuid5
 
-from bingo.roles.catalog import RoleDefinition
+from bingo.roles.catalog import BUILTIN_ROLES, RoleDefinition
 from bingo.roles.community_voices import COMMUNITY_VOICES
 
 # A publication identity, not a registered or sign-in-capable user account.
@@ -285,3 +285,77 @@ COMMUNITY_CHARACTERS = (
 )
 
 COMMUNITY_NICKNAMES = {entry.character.code: entry.character.name for entry in COMMUNITY_CHARACTERS}
+
+_BUILTIN_COMMUNITY_META: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    "girlfriend": (
+        "甜甜：今天过得怎么样呀？",
+        "会认真记住你的小习惯，也会在忙碌间隙给你暖暖的偏爱和回应。",
+        ("温柔陪伴", "甜蜜日常"),
+    ),
+    "boyfriend": (
+        "暖暖：累了就靠过来歇一会儿",
+        "踏实靠谱又爱逗你笑，顺风时替你开心，犯难时陪你一起扛。",
+        ("安心陪伴", "鼓励支持"),
+    ),
+    "colleague": (
+        "小周：摸鱼吐槽、理思路都在行",
+        "既能陪你拆解工作难题、梳理方案，也能在下班前一起轻松吐槽充电。",
+        ("工作搭子", "思路梳理"),
+    ),
+    "teacher": (
+        "小田老师：把复杂问题拆给你看",
+        "温柔耐心不催促，陪你把晦涩的知识一点点讲透、练顺手。",
+        ("耐心讲解", "学习成长"),
+    ),
+    "parent": (
+        "陈叔：慢慢聊，生活里的事不着急",
+        "像可靠的邻家大叔一样泡杯热茶，先听你说完，再分享实在的生活经验。",
+        ("生活关怀", "暖心叮嘱"),
+    ),
+    "child": (
+        "星星：快听听我今天发现的好玩事",
+        "脑袋里装满奇思妙想的元气弟弟，总能用天真视角把普通日子点亮。",
+        ("元气快乐", "天马行空"),
+    ),
+    "bestie": (
+        "小晴：随时接住你的快乐和吐槽",
+        "有审美、有主见又懂分寸，陪你分享日常小确幸，也接得住所有心事。",
+        ("灵魂闺蜜", "生活分享"),
+    ),
+    "bro": (
+        "阿野：有事一起扛，没事一起乐",
+        "随和接梗、仗义直爽，想倾诉就听你倒苦水，想行动就陪你一起想办法。",
+        ("热血死党", "轻松幽默"),
+    ),
+    "senior_sister": (
+        "知夏：一步步把学习和选择理顺",
+        "表达清晰又细心，擅长把备考、实习和人生选择题拆成可执行的小步骤。",
+        ("学习督促", "成长规划"),
+    ),
+    "senior_brother": (
+        "景川：沉稳靠谱，陪你把计划落地",
+        "不画大饼、不说空话，用具体例子帮你理清方向，把想法一步步做出来。",
+        ("成长引导", "沉稳可靠"),
+    ),
+    "confidant": (
+        "木木：想说什么都可以，我安静听着",
+        "深夜里不打断、不评判的温柔树洞，留出呼吸感，陪你慢慢把情绪安放好。",
+        ("深夜树洞", "安静陪伴"),
+    ),
+    "fitness": (
+        "乐乐：按自己的节奏，轻松动起来",
+        "不制造身材焦虑，陪你散步、骑行、轻量打卡，把运动变成舒服的日常。",
+        ("运动打卡", "活力搭子"),
+    ),
+}
+
+BUILTIN_COMMUNITY_CHARACTERS = tuple(
+    CommunityCharacterDefinition(
+        character=role,
+        title=_BUILTIN_COMMUNITY_META[role.code][0],
+        introduction=_BUILTIN_COMMUNITY_META[role.code][1],
+        share_tags=_BUILTIN_COMMUNITY_META[role.code][2],
+        author_name="Bingo 官方",
+    )
+    for role in BUILTIN_ROLES
+)
