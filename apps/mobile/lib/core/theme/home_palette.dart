@@ -14,9 +14,9 @@ abstract final class HomePalette {
   static const action = Color(0xFF1E1C1A);
   static const heroInk = Color(0xFF1E1C1A);
   static const heroSubInk = Color(0xFF6A5C52);
-  static const heroTop = Color(0xFFFFF8F2);
-  static const heroMiddle = Color(0xFFFCE1D1);
-  static const heroBottom = Color(0xFFF5C1A7);
+  static const heroTop = Color(0xFFFDE5DA);
+  static const heroMiddle = Color(0xFFFBD3C0);
+  static const heroBottom = Color(0xFFF6C4AB);
   static const heroBorder = Color(0xFFF5DFD3);
   static const pillIdle = Color(0xFFEDE2D6);
   static const pillBorder = Color(0xFFE4D8CB);
@@ -32,15 +32,15 @@ abstract final class HomePalette {
   static const navMuted = Color(0xFF989088);
   static const navInk = Color(0xFF211E1C);
 
-  /// Warm-harmonized editorial tints; index 0 is the signature Concept 1 peach.
-  static const heroTints = <(Color left, Color right, Color hill)>[
-    (Color(0xFFFFF8F2), Color(0xFFF5C2A8), Color(0xFFF3B89B)), // Signature peach
-    (Color(0xFFFFFAF0), Color(0xFFF4D6A8), Color(0xFFEEC88E)), // Warm honey
-    (Color(0xFFFCF6F4), Color(0xFFEFCEBF), Color(0xFFE8BCA9)), // Soft rosewood
-    (Color(0xFFF7FAF3), Color(0xFFDCE8D6), Color(0xFFC9DBBF)), // Warm sage
-    (Color(0xFFF9F6FC), Color(0xFFE2D6F1), Color(0xFFD3C3E8)), // Soft lilac
+  /// Lush airbrushed cloud tints sampled from Concept 1; index 0 is signature peach.
+  static const heroTints = <(Color left, Color right, Color mid)>[
+    (Color(0xFFFDE5DA), Color(0xFFF5C1A7), Color(0xFFFBD3C0)), // Concept 1 peach
+    (Color(0xFFFDF0D8), Color(0xFFF4CF9A), Color(0xFFFAE0B8)), // Warm honey
+    (Color(0xFFFBE6E0), Color(0xFFEEC2B3), Color(0xFFF5D4C9)), // Soft rosewood
+    (Color(0xFFEBF2E6), Color(0xFFD3E4CC), Color(0xFFDFEBDA)), // Warm sage
+    (Color(0xFFF1EBF8), Color(0xFFDDD0EE), Color(0xFFE7DEF3)), // Soft lilac
   ];
 
-  static (Color left, Color right, Color hill) tintForIndex(int index) =>
+  static (Color left, Color right, Color mid) tintForIndex(int index) =>
       heroTints[index % heroTints.length];
 }

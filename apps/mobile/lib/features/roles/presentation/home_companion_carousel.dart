@@ -259,7 +259,7 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                 ),
               if (_multiple)
                 Positioned(
-                  left: 16,
+                  left: 22,
                   bottom: 6,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -274,20 +274,21 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                             onTap: () => _move(_page + i - _index),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 2.5, vertical: 4),
+                                  horizontal: 2.2, vertical: 4),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 220),
                                 curve: Curves.easeOutCubic,
                                 key: ValueKey(
                                     'carousel-dot-${widget.roles[i].id}'),
-                                width: i == _index ? 14 : 4.5,
-                                height: 4.5,
+                                width: i == _index ? 11 : 3.5,
+                                height: 3.5,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(6),
                                   color: i == _index
-                                      ? HomePalette.accent
-                                      : HomePalette.accent
-                                          .withValues(alpha: .28),
+                                      ? const Color(0xFFC9785A)
+                                          .withValues(alpha: .52)
+                                      : const Color(0xFFC9785A)
+                                          .withValues(alpha: .20),
                                 ),
                               ),
                             ),
@@ -463,14 +464,12 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                         alignment: Alignment.bottomRight,
                         children: [
                           Positioned(
-                            right: 6,
-                            top: math.max(2, popOut - 16),
+                            right: 8,
+                            top: math.max(2, popOut - 18),
                             child: const WarmSparksDecoration(),
                           ),
-                          ClipRRect(
-                            borderRadius: const BorderRadius.only(
-                              bottomRight: Radius.circular(28),
-                            ),
+                          ClipPath(
+                            clipper: const HeroPortraitBottomClipper(),
                             child: SizedBox(
                               width: portraitAreaWidth,
                               height: constraints.maxHeight,
@@ -533,11 +532,11 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
               },
             ),
           ),
-          // Left text + solid obsidian CTA button (kept strictly clear of portrait hair)
+          // Left text + sleek obsidian CTA button matching Concept 1 poise
           Positioned(
             top: popOut + 12,
-            bottom: 22,
-            left: 16,
+            bottom: 18,
+            left: 22,
             width: textAreaWidth,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -548,9 +547,10 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: BingoTypography.sectionTitle.copyWith(
-                    fontSize: 25,
+                    fontSize: 27,
                     height: 1.12,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.4,
                     color: HomePalette.heroInk,
                   ),
                 ),
@@ -574,14 +574,14 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: const StadiumBorder(),
-                    minimumSize: const Size(0, 38),
+                    minimumSize: const Size(0, 36),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 15,
-                      vertical: 8,
+                      vertical: 7,
                     ),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     textStyle: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
