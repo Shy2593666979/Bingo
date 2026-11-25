@@ -5,6 +5,7 @@ import 'package:bingo/core/design/bingo_icon.dart';
 import 'package:bingo/core/design/home_artwork_icon.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/theme/home_palette.dart';
+import 'package:bingo/features/roles/presentation/home_editorial_art.dart';
 
 const refMint = BingoPalette.primary;
 const refInk = BingoPalette.ink;
@@ -248,16 +249,21 @@ class ReferenceNavigation extends StatelessWidget {
         : creating
             ? 2
             : switch (selected) { 0 => 0, 1 => 1, 2 => 3, _ => 4 };
-    final extra = (MediaQuery.textScalerOf(context).scale(13) - 13) * 1.4;
+    final extra = (MediaQuery.textScalerOf(context).scale(11.5) - 11.5) * 1.4;
+    final warmNav = page == 0;
     return Material(
-        color: Colors.white,
+        color: warmNav ? HomePalette.navBackground : Colors.white,
         child: DecoratedBox(
-            decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: BingoPalette.line))),
+            decoration: BoxDecoration(
+                border: Border(
+                    top: BorderSide(
+                        color: warmNav
+                            ? HomePalette.navTopLine
+                            : const Color(0xFFF0EBE3)))),
             child: SafeArea(
                 top: false,
                 child: SizedBox(
-                    height: (entertainment ? 68 : 64) + extra,
+                    height: (entertainment ? 62 : 62) + extra,
                     child: Row(children: [
                       for (var slot = 0; slot < 5; slot++)
                         Expanded(
@@ -284,24 +290,24 @@ class ReferenceNavigation extends StatelessWidget {
                                     child: Padding(
                                         padding: EdgeInsets.only(
                                             top: homeStyle
-                                                ? (slot == 2 ? 4 : 10)
-                                                : 9),
-                                        child: Column(children: [
-                                          if (entertainment && slot == 2)
-                                            SizedBox(
-                                                height: 26,
-                                                width: 26,
-                                                child: Icon(
-                                                    page == 2
-                                                        ? Icons
-                                                            .sports_esports_rounded
-                                                        : Icons
-                                                            .sports_esports_outlined,
-                                                    size: 26,
-                                                    color: page == 2
-                                                        ? BingoPalette.primary
-                                                        : const Color(
-                                                            0xFF909090)))
+                                                ? (slot == 2 ? 4 : 9)
+                                                : 7),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                          if (entertainment)
+                                            EditorialNavIcon(
+                                              slot: slot,
+                                              selected: slot == page,
+                                              size: 25,
+                                              color: slot == page
+                                                  ? (slot == 0
+                                                      ? HomePalette.accent
+                                                      : BingoPalette.primary)
+                                                  : page == 0
+                                                      ? HomePalette.navInk
+                                                      : const Color(0xFF7D7873),
+                                            )
                                           else if (homeStyle)
                                             HomeArtworkIcon(
                                               const [
@@ -317,10 +323,15 @@ class ReferenceNavigation extends StatelessWidget {
                                                   : HomePalette.navMuted,
                                             )
                                           else
-                                            Transform.scale(
-                                                scale: entertainment ? 1.08 : 1,
-                                                child: ApprovedNavIcon(
-                                                    page: page, item: slot)),
+                                            ApprovedNavIcon(
+                                                page: page,
+                                                item: slot,
+                                                activeColor: slot == 0
+                                                    ? HomePalette.accent
+                                                    : null,
+                                                inactiveColor: page == 0
+                                                    ? HomePalette.navInk
+                                                    : null),
                                           if (entertainment ||
                                               slot != 2 ||
                                               homeStyle) ...[
@@ -339,24 +350,29 @@ class ReferenceNavigation extends StatelessWidget {
                                                   '我的'
                                                 ][slot],
                                                 style: TextStyle(
-                                                    fontSize:
-                                                        entertainment ? 14 : 13,
-                                                    height: 1.4,
+                                                    fontSize: entertainment
+                                                        ? 11.5
+                                                        : 12,
+                                                    height: 1.25,
                                                     fontWeight: slot == page
-                                                        ? FontWeight.w600
-                                                        : FontWeight.w400,
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w600,
                                                     color: slot == page
-                                                        ? (entertainment
-                                                            ? BingoPalette
-                                                                .primary
-                                                            : homeStyle
-                                                                ? HomePalette
-                                                                    .accent
-                                                                : BingoPalette
-                                                                    .ink)
-                                                        : Color(homeStyle
-                                                            ? 0xFF989294
-                                                            : 0xFF909090)))
+                                                        ? (slot == 0
+                                                            ? HomePalette.accent
+                                                            : entertainment
+                                                                ? BingoPalette
+                                                                    .primary
+                                                                : homeStyle
+                                                                    ? HomePalette
+                                                                        .accent
+                                                                    : BingoPalette
+                                                                        .ink)
+                                                        : page == 0
+                                                            ? HomePalette.navInk
+                                                            : Color(homeStyle
+                                                                ? 0xFF989294
+                                                                : 0xFF7D7873)))
                                           ],
                                         ])))))
                     ])))));

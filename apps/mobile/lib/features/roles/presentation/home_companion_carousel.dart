@@ -18,6 +18,7 @@ class HomeCompanionCarousel extends StatefulWidget {
     required this.onChat,
     required this.onDetail,
     required this.onAll,
+    this.headline,
     super.key,
   });
 
@@ -25,6 +26,7 @@ class HomeCompanionCarousel extends StatefulWidget {
   final bool active;
   final Future<void> Function(RoleOption) onChat, onDetail;
   final VoidCallback onAll;
+  final String? headline;
 
   @override
   State<HomeCompanionCarousel> createState() => _HomeCompanionCarouselState();
@@ -179,16 +181,19 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final narrowScreen = screenWidth < 340;
     final dotCount = math.min(widget.roles.length, 5);
     final firstDot =
         (_index - dotCount ~/ 2).clamp(0, widget.roles.length - dotCount);
-    const popOut = 18.0;
+    final popOut = narrowScreen ? 34.0 : 44.0;
     final cardHeight =
-        (MediaQuery.sizeOf(context).width - 32).clamp(260.0, 440.0) * .49 +
-            math.max(0, scale.scale(22) - 22) * 2.2 +
+        (screenWidth - 28).clamp(260.0, 440.0) * .51 +
+            math.max(0, scale.scale(24) - 24) * 2.2 +
             math.max(0, scale.scale(13) - 13) * 3.8;
     final totalHeight = cardHeight + popOut;
-    final pillHeight = 44 + math.max(0, scale.scale(13) - 13) * 1.4;
+    final pillHeight =
+        (narrowScreen ? 38.0 : 45.0) + math.max(0, scale.scale(13) - 13) * 1.4;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Listener(
@@ -203,34 +208,107 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
         },
         child: SizedBox(
           height: totalHeight,
-          child: NotificationListener<ScrollEndNotification>(
-            onNotification: _onCarouselSettled,
-            child: PageView.builder(
-              controller: _pages,
-              clipBehavior: Clip.none,
-              physics: _multiple
-                  ? const PageScrollPhysics()
-                  : const NeverScrollableScrollPhysics(),
-              itemCount: _multiple ? null : 1,
-              onPageChanged: _pageChanged,
-              itemBuilder: (context, page) => _card(
-                widget.roles[page % widget.roles.length],
-                _greetingFor(page),
-                popOut,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              NotificationListener<ScrollEndNotification>(
+                onNotification: _onCarouselSettled,
+                child: PageView.builder(
+                  controller: _pages,
+                  clipBehavior: Clip.none,
+                  physics: _multiple
+                      ? const PageScrollPhysics()
+                      : const NeverScrollableScrollPhysics(),
+                  itemCount: _multiple ? null : 1,
+                  onPageChanged: _pageChanged,
+                  itemBuilder: (context, page) {
+                    final roleIndex = page % widget.roles.length;
+                    return _card(
+                      widget.roles[roleIndex],
+                      roleIndex,
+                      _greetingFor(page),
+                      popOut,
+                    );
+                  },
+                ),
               ),
-            ),
+              if (widget.headline != null)
+                Positioned(
+                  top: 3,
+                  left: 2,
+                  right: screenWidth * .34,
+                  child: IgnorePointer(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          widget.headline!,
+                          maxLines: 1,
+                          style: BingoTypography.sectionTitle.copyWith(
+                            fontSize: narrowScreen ? 17.5 : 19.5,
+                            height: 1.2,
+                            fontWeight: FontWeight.w800,
+                            color: HomePalette.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (_multiple)
+                Positioned(
+                  left: 16,
+                  bottom: 6,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = firstDot; i < firstDot + dotCount; i++)
+                        Semantics(
+                          button: true,
+                          selected: i == _index,
+                          label: '切换到${widget.roles[i].displayName}',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _move(_page + i - _index),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 2.5, vertical: 4),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                key: ValueKey(
+                                    'carousel-dot-${widget.roles[i].id}'),
+                                width: i == _index ? 14 : 4.5,
+                                height: 4.5,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  color: i == _index
+                                      ? HomePalette.accent
+                                      : HomePalette.accent
+                                          .withValues(alpha: .28),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
           ),
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 11),
       SizedBox(
         key: const ValueKey('companion-preview'),
         height: pillHeight,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final narrow = constraints.maxWidth < 335;
-            final gap = narrow ? 5.0 : 8.0;
-            final avatarSize = narrow ? 24.0 : 30.0;
+            final gap = narrow ? 5.0 : 8.5;
+            final avatarSize = narrow ? 30.0 : pillHeight;
             return ListView.separated(
               controller: _strip,
               scrollDirection: Axis.horizontal,
@@ -243,7 +321,7 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                   selected: selected,
                   button: true,
                   child: Material(
-                    color: selected ? HomePalette.accent : HomePalette.pillIdle,
+                    color: Colors.transparent,
                     borderRadius: BorderRadius.circular(999),
                     child: InkWell(
                       key: ValueKey('companion-card-${role.id}'),
@@ -252,64 +330,61 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
                         padding: EdgeInsets.fromLTRB(
-                            narrow ? 3 : 4, 3, narrow ? 7 : 12, 3),
+                            narrow ? 2 : 0, 0, narrow ? 7 : 13, 0),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: selected
-                                ? HomePalette.accent
-                                : HomePalette.pillBorder,
-                          ),
+                          gradient: selected
+                              ? const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFFE97D58),
+                                    HomePalette.accentDeep,
+                                  ],
+                                )
+                              : null,
+                          color: selected ? null : HomePalette.pillIdle,
                           boxShadow: selected
                               ? [
                                   BoxShadow(
                                     color: HomePalette.accent
-                                        .withValues(alpha: .24),
+                                        .withValues(alpha: .26),
                                     blurRadius: 10,
                                     offset: const Offset(0, 4),
                                   ),
                                 ]
-                              : const [
-                                  BoxShadow(
-                                    color: Color(0x07000000),
-                                    blurRadius: 6,
-                                    offset: Offset(0, 2),
-                                  ),
-                                ],
+                              : null,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(1.0),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: selected
-                                    ? Colors.white.withValues(alpha: .88)
-                                    : const Color(0xFFF6F1EA),
-                              ),
+                            SizedBox(
+                              width: avatarSize,
+                              height: avatarSize,
                               child: ClipOval(
-                                child: AssistantAvatar(
-                                  role: role.name,
-                                  size: avatarSize,
-                                  cornerRadius: avatarSize / 2,
-                                  closePortrait: true,
+                                child: Transform.scale(
+                                  scale: 1.18,
+                                  alignment: const Alignment(0, -0.35),
+                                  child: AssistantAvatar(
+                                    role: role.name,
+                                    size: avatarSize,
+                                    cornerRadius: avatarSize / 2,
+                                    closePortrait: true,
+                                  ),
                                 ),
                               ),
                             ),
-                            SizedBox(width: narrow ? 4 : 5),
+                            SizedBox(width: narrow ? 4 : 7),
                             ConstrainedBox(
                               constraints: BoxConstraints(
-                                  maxWidth: narrow ? 44 : 108),
+                                  maxWidth: narrow ? 40 : 108),
                               child: Text(
                                 role.displayName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: narrow ? 11.5 : 13,
-                                  fontWeight: selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
+                                  fontSize: narrow ? 11.5 : 13.5,
+                                  fontWeight: FontWeight.w700,
                                   color: selected
                                       ? Colors.white
                                       : HomePalette.ink,
@@ -327,132 +402,45 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
           },
         ),
       ),
-      const SizedBox(height: 6),
-      Row(
-        children: [
-          if (_multiple)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = firstDot; i < firstDot + dotCount; i++)
-                  Semantics(
-                    button: true,
-                    selected: i == _index,
-                    label: '切换到${widget.roles[i].displayName}',
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _move(_page + i - _index),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 3, vertical: 6),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          key: ValueKey('carousel-dot-${widget.roles[i].id}'),
-                          width: i == _index ? 16 : 5.5,
-                          height: 5.5,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(6),
-                            color: i == _index
-                                ? HomePalette.accent
-                                : HomePalette.accent.withValues(alpha: .22),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          const Spacer(),
-          TextButton(
-            onPressed: widget.onAll,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(44, 28),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              foregroundColor: HomePalette.muted,
-            ),
-            child: const Text(
-              '全部 ›',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-      ),
     ]);
   }
 
-  Widget _card(RoleOption role, String greeting, double popOut) {
+  Widget _card(RoleOption role, int roleIndex, String greeting, double popOut) {
     final name = role.displayName;
     final action = name.runes.length > 7 ? '和搭子聊聊' : '和$name聊聊';
-    final (topColor, bottomColor, hillColor) = HomePalette.tintFor(role.id);
+    final (topColor, bottomColor, hillColor) =
+        HomePalette.tintForIndex(roleIndex);
 
     return LayoutBuilder(builder: (context, constraints) {
-      final portraitAreaWidth = (constraints.maxWidth * .46).clamp(112.0, 182.0);
+      final portraitAreaWidth =
+          (constraints.maxWidth * .64).clamp(152.0, 240.0);
       final photoSize =
-          math.min(portraitAreaWidth - 18, constraints.maxHeight - popOut - 24)
-              .clamp(84.0, 138.0);
+          math.min(portraitAreaWidth - 28, constraints.maxHeight - popOut - 22)
+              .clamp(86.0, 144.0);
+      final textAreaWidth =
+          (constraints.maxWidth * .41).clamp(112.0, 166.0);
 
       return Stack(
         clipBehavior: Clip.none,
         children: [
-          // Main warm rounded studio card
+          // Organic double-cloud warm studio hero card
           Positioned(
             top: popOut,
             left: 0,
             right: 0,
             bottom: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x18A86C4F),
-                    blurRadius: 22,
-                    offset: Offset(0, 10),
-                  ),
-                  BoxShadow(
-                    color: Color(0x08000000),
-                    blurRadius: 4,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(28),
-                child: CustomPaint(
-                  painter: HomePostcardBackground(
-                    topColor: topColor,
-                    bottomColor: bottomColor,
-                    hillColor: hillColor,
-                  ),
-                ),
+            child: CustomPaint(
+              painter: HomePostcardBackground(
+                topColor: topColor,
+                bottomColor: bottomColor,
+                hillColor: hillColor,
               ),
             ),
           ),
-          // Subtle inner highlight border
-          Positioned(
-            top: popOut,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: .72),
-                    width: 1.2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Right portrait: Dual-mode adaptive (pop-out for transparent official
-          // cutouts; Polaroid art frame for opaque community/user photos).
+          // Right portrait: Dramatic pop-out for transparent cutouts, Polaroid for photos
           Positioned(
             top: 0,
-            right: 4,
+            right: 0,
             bottom: 0,
             width: portraitAreaWidth,
             child: ListenableBuilder(
@@ -472,26 +460,30 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                       onTap: () => _open(widget.onDetail, role),
                       child: Stack(
                         clipBehavior: Clip.none,
-                        alignment: Alignment.bottomCenter,
+                        alignment: Alignment.bottomRight,
                         children: [
                           Positioned(
-                            right: 10,
-                            top: popOut + 6,
+                            right: 6,
+                            top: math.max(2, popOut - 16),
                             child: const WarmSparksDecoration(),
                           ),
                           ClipRRect(
                             borderRadius: const BorderRadius.only(
                               bottomRight: Radius.circular(28),
                             ),
-                            child: Image.asset(
-                              asset,
-                              fit: BoxFit.contain,
-                              alignment: Alignment.bottomCenter,
-                              cacheWidth: 512,
-                              errorBuilder: (_, __, ___) => AssistantAvatar(
-                                role: role.name,
-                                size: photoSize,
-                                cornerRadius: 20,
+                            child: SizedBox(
+                              width: portraitAreaWidth,
+                              height: constraints.maxHeight,
+                              child: Image.asset(
+                                asset,
+                                fit: BoxFit.contain,
+                                alignment: Alignment.bottomRight,
+                                cacheWidth: 640,
+                                errorBuilder: (_, __, ___) => AssistantAvatar(
+                                  role: role.name,
+                                  size: photoSize,
+                                  cornerRadius: 20,
+                                ),
                               ),
                             ),
                           ),
@@ -501,26 +493,26 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                   );
                 }
                 return Align(
-                  alignment: Alignment(0.2, 0.22),
+                  alignment: const Alignment(0.32, 0.34),
                   child: Semantics(
                     button: true,
                     label: '查看$name的资料',
                     child: GestureDetector(
                       onTap: () => _open(widget.onDetail, role),
                       child: Transform.rotate(
-                        angle: 0.028,
+                        angle: 0.025,
                         child: Container(
                           width: photoSize,
                           height: photoSize,
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: Colors.white, width: 3.2),
+                            border: Border.all(color: Colors.white, width: 3.4),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0x227C523E),
-                                blurRadius: 16,
-                                offset: Offset(0, 7),
+                                color: Color(0x267C523E),
+                                blurRadius: 18,
+                                offset: Offset(0, 8),
                               ),
                             ],
                           ),
@@ -541,12 +533,12 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
               },
             ),
           ),
-          // Left text + solid obsidian CTA button
+          // Left text + solid obsidian CTA button (kept strictly clear of portrait hair)
           Positioned(
-            top: popOut + 14,
-            bottom: 14,
-            left: 18,
-            right: portraitAreaWidth - 6,
+            top: popOut + 12,
+            bottom: 22,
+            left: 16,
+            width: textAreaWidth,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -556,25 +548,25 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: BingoTypography.sectionTitle.copyWith(
-                    fontSize: 23,
-                    height: 1.15,
+                    fontSize: 25,
+                    height: 1.12,
                     fontWeight: FontWeight.w800,
                     color: HomePalette.heroInk,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Text(
                   '“$greeting”',
                   key: ValueKey('carousel-greeting-${role.id}'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12.5,
-                    height: 1.42,
+                    fontSize: 12,
+                    height: 1.38,
                     color: HomePalette.heroSubInk,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 11),
                 FilledButton(
                   onPressed: () => _open(widget.onChat, role),
                   style: FilledButton.styleFrom(
@@ -584,7 +576,7 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                     shape: const StadiumBorder(),
                     minimumSize: const Size(0, 38),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
+                      horizontal: 15,
                       vertical: 8,
                     ),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,

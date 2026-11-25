@@ -83,7 +83,7 @@ class MainActivity : FlutterActivity() {
     private var previousCallSpeakerphoneOn: Boolean? = null
     private var statusBarOverlay: View? = null
     private var locationMapOpen = false
-    private var baseStatusBarColor = Color.WHITE
+    private var baseStatusBarColor = Color.parseColor("#F5EDE3")
     private var chatChromeOpen = false
     private val pageStatusBarColor: Int
         get() = if (chatChromeOpen) Color.WHITE else baseStatusBarColor
@@ -343,7 +343,8 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "setCommunityChrome" -> {
-                        baseStatusBarColor = Color.WHITE
+                        val enabled = call.argument<Boolean>("enabled") == true
+                        baseStatusBarColor = if (enabled) Color.WHITE else Color.parseColor("#F5EDE3")
                         updatePageChromeColors()
                         result.success(null)
                     }

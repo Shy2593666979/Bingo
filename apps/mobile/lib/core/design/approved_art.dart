@@ -2,12 +2,19 @@ import 'package:flutter/material.dart';
 
 // Vector contours derived from the approved icon artwork. No full-screen raster UI.
 class ApprovedNavIcon extends StatelessWidget {
-  const ApprovedNavIcon({required this.page, required this.item, super.key});
+  const ApprovedNavIcon(
+      {required this.page,
+      required this.item,
+      this.activeColor,
+      this.inactiveColor,
+      super.key});
   final int page, item;
+  final Color? activeColor, inactiveColor;
   @override
   Widget build(BuildContext context) => SizedBox.square(
       dimension: item == 2 ? 44 : 26,
-      child: CustomPaint(painter: _NavPainter(page, item)));
+      child: CustomPaint(
+          painter: _NavPainter(page, item, activeColor, inactiveColor)));
 }
 
 class ApprovedCreateIcon extends StatelessWidget {
@@ -28,8 +35,9 @@ class ApprovedMenuIcon extends StatelessWidget {
 }
 
 class _NavPainter extends CustomPainter {
-  _NavPainter(this.page, this.item);
+  _NavPainter(this.page, this.item, [this.activeColor, this.inactiveColor]);
   final int page, item;
+  final Color? activeColor, inactiveColor;
   static final paths = <Path>[
     Path()
       ..fillType = PathFillType.evenOdd
@@ -1190,7 +1198,9 @@ class _NavPainter extends CustomPainter {
         ..quadraticBezierTo(3, 23, 3, 21.5)
         ..close();
       final homePaint = Paint()
-        ..color = page == 0 ? const Color(0xFF191919) : const Color(0xFF909090)
+        ..color = page == 0
+            ? (activeColor ?? const Color(0xFF191919))
+            : (inactiveColor ?? const Color(0xFF909090))
         ..strokeWidth = 1.6
         ..strokeJoin = StrokeJoin.round;
       if (page == 0) canvas.drawPath(home, homePaint);
@@ -1207,13 +1217,16 @@ class _NavPainter extends CustomPainter {
         paths[pathIndex],
         Paint()
           ..color = (page == item
-              ? const Color(0xFF191919)
-              : const Color(0xFF909090)));
+              ? (activeColor ?? const Color(0xFF191919))
+              : (inactiveColor ?? const Color(0xFF909090))));
   }
 
   @override
   bool shouldRepaint(covariant _NavPainter old) =>
-      page != old.page || item != old.item;
+      page != old.page ||
+      item != old.item ||
+      activeColor != old.activeColor ||
+      inactiveColor != old.inactiveColor;
 }
 
 class _CreatePainter extends CustomPainter {

@@ -1,45 +1,46 @@
 import 'package:flutter/material.dart';
 
-/// Warm cream & terracotta editorial palette for the Home space.
+/// Cozy warm cream & terracotta editorial palette matching Concept 1.
 abstract final class HomePalette {
-  static const canvas = Color(0xFFF7F4EE);
+  static const canvas = Color(0xFFF5EDE3);
+  static const recentSurface = Color(0xFFFCF7F0);
+  static const navBackground = Color(0xFFF5EDE3);
+  static const navTopLine = Color(0xFFEAE0D5);
   static const ink = Color(0xFF1E1C1A);
-  static const muted = Color(0xFF837A72);
-  static const accent = Color(0xFFDF6B4B);
+  static const muted = Color(0xFF887E76);
+  static const accent = Color(0xFFD96141);
+  static const accentDeep = Color(0xFFD05535);
   static const accentSoft = Color(0xFFFAE6DC);
   static const action = Color(0xFF1E1C1A);
   static const heroInk = Color(0xFF1E1C1A);
-  static const heroSubInk = Color(0xFF675C54);
-  static const heroTop = Color(0xFFFFF4EC);
-  static const heroMiddle = Color(0xFFFFEFE6);
-  static const heroBottom = Color(0xFFFAD8C5);
-  static const heroBorder = Color(0xFFF2DFD4);
-  static const pillIdle = Color(0xFFFFFFFF);
-  static const pillBorder = Color(0xFFEBE4DA);
-  static const divider = Color(0xFFF2ECE4);
-  static const partyStart = Color(0xFFFEECE3);
-  static const partyEnd = Color(0xFFFDE1D4);
-  static const communityStart = Color(0xFFFDF3DF);
-  static const communityEnd = Color(0xFFFAEBCD);
+  static const heroSubInk = Color(0xFF6A5C52);
+  static const heroTop = Color(0xFFFFF8F2);
+  static const heroMiddle = Color(0xFFFCE1D1);
+  static const heroBottom = Color(0xFFF5C1A7);
+  static const heroBorder = Color(0xFFF5DFD3);
+  static const pillIdle = Color(0xFFEDE2D6);
+  static const pillBorder = Color(0xFFE4D8CB);
+  static const divider = Color(0xFFF0E7DC);
+  static const partyStart = Color(0xFFFDE6D9);
+  static const partyEnd = Color(0xFFF8CAB4);
+  static const communityStart = Color(0xFFFDF2D7);
+  static const communityEnd = Color(0xFFF8DFAF);
   static const createSurface = Color(0xFFFAF6F0);
-  static const communitySurface = Color(0xFFFDF3DF);
-  static const entryBorder = Color(0xFFEDE5DB);
-  static const entryIcon = Color(0xFFDF6B4B);
+  static const communitySurface = Color(0xFFFDF2DC);
+  static const entryBorder = Color(0xFFEEE4D8);
+  static const entryIcon = Color(0xFFD96141);
   static const navMuted = Color(0xFF989088);
+  static const navInk = Color(0xFF211E1C);
 
-  static const heroTints = <(Color top, Color bottom, Color hill)>[
-    (Color(0xFFFFF4EC), Color(0xFFFCDAC7), Color(0xFFF9C9AF)), // Warm peach
-    (Color(0xFFF5F8F3), Color(0xFFDFEDE4), Color(0xFFCDE1D4)), // Soft sage
-    (Color(0xFFF2F6FC), Color(0xFFDFEAF8), Color(0xFFCCDCF3)), // Mist blue
-    (Color(0xFFFCF5E8), Color(0xFFF8E6C6), Color(0xFFF2D7A8)), // Butter honey
-    (Color(0xFFF6F3FC), Color(0xFFE7E0F6), Color(0xFFD9CEEE)), // Soft lilac
+  /// Warm-harmonized editorial tints; index 0 is the signature Concept 1 peach.
+  static const heroTints = <(Color left, Color right, Color hill)>[
+    (Color(0xFFFFF8F2), Color(0xFFF5C2A8), Color(0xFFF3B89B)), // Signature peach
+    (Color(0xFFFFFAF0), Color(0xFFF4D6A8), Color(0xFFEEC88E)), // Warm honey
+    (Color(0xFFFCF6F4), Color(0xFFEFCEBF), Color(0xFFE8BCA9)), // Soft rosewood
+    (Color(0xFFF7FAF3), Color(0xFFDCE8D6), Color(0xFFC9DBBF)), // Warm sage
+    (Color(0xFFF9F6FC), Color(0xFFE2D6F1), Color(0xFFD3C3E8)), // Soft lilac
   ];
 
-  static (Color top, Color bottom, Color hill) tintFor(String key) {
-    var hash = 2166136261;
-    for (final unit in key.codeUnits) {
-      hash = ((hash ^ unit) * 16777619) & 0xFFFFFFFF;
-    }
-    return heroTints[hash % heroTints.length];
-  }
+  static (Color left, Color right, Color hill) tintForIndex(int index) =>
+      heroTints[index % heroTints.length];
 }

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:bingo/core/design/bingo_icon.dart';
-import 'package:bingo/core/design/companion_launch_ui.dart';
 import 'package:bingo/core/role_avatar_store.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/theme/home_palette.dart';
@@ -195,82 +194,87 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
     return Expanded(
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(24),
           child: Ink(
-            padding: EdgeInsets.fromLTRB(
-                compact ? 10 : 12, 13, compact ? 10 : 12, 13),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [startColor, endColor],
               ),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: Colors.white.withValues(alpha: .72)),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.white.withValues(alpha: .55)),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x0C8F5F42),
-                  blurRadius: 14,
-                  offset: Offset(0, 5),
+                  color: Color(0x149B6443),
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
                 ),
               ],
             ),
-            child: Row(
-              children: [
-                illustration,
-                SizedBox(width: compact ? 6 : 8),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: compact ? 82 : 96),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                    compact ? 4 : 4, compact ? 10 : 10, compact ? 7 : 9, compact ? 10 : 10),
+                child: Row(
+                  children: [
+                    illustration,
+                    SizedBox(width: compact ? 3 : 4),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: BingoTypography.itemTitle.copyWith(
-                                fontSize: compact ? 13.5 : 15,
-                                fontWeight: FontWeight.w800,
-                                color: HomePalette.ink,
-                              ),
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: BingoTypography.itemTitle.copyWith(
+                              fontSize: compact ? 14 : 16,
+                              fontWeight: FontWeight.w800,
+                              color: HomePalette.ink,
                             ),
                           ),
-                          const SizedBox(width: 3),
-                          Container(
-                            width: 17,
-                            height: 17,
-                            decoration: BoxDecoration(
-                              color: badgeColor,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.chevron_right_rounded,
-                              size: 13,
-                              color: Colors.white,
-                            ),
+                          const SizedBox(height: 5),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: compact ? 9.5 : 10,
+                                    color: HomePalette.heroSubInk,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Container(
+                                width: 16,
+                                height: 16,
+                                decoration: BoxDecoration(
+                                  color: badgeColor,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 12.5,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          color: HomePalette.heroSubInk,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -278,20 +282,10 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
     );
   }
 
-  String _clock(DateTime? time) {
-    if (time == null) return '';
-    final t = time.toUtc().add(const Duration(hours: 8));
-    final now = DateTime.now().toUtc().add(const Duration(hours: 8));
-    return (t.year == now.year && t.month == now.month && t.day == now.day)
-        ? '${t.hour}:${t.minute.toString().padLeft(2, '0')}'
-        : '${t.month}/${t.day}';
-  }
-
   Widget _recentRow({
     required Widget avatar,
     required String name,
     required String preview,
-    required DateTime? date,
     required int unread,
     required VoidCallback onTap,
     bool group = false,
@@ -300,7 +294,7 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
       RecentChatFeedback(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             border: showDivider
                 ? const Border(bottom: BorderSide(color: HomePalette.divider))
@@ -309,7 +303,7 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
           child: Row(
             children: [
               avatar,
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,55 +315,43 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: BingoTypography.itemTitle.copyWith(
-                            fontSize: 15,
+                            fontSize: 15.5,
                             fontWeight: FontWeight.w700,
                             color: HomePalette.ink,
                           ),
                         ),
                       ),
                       if (group) ...[
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
                         const BingoIcon(
                           BingoSymbol.group,
-                          size: 15,
+                          size: 14,
                           color: HomePalette.muted,
                         ),
                       ],
                     ]),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
                       ChatSticker.preview(preview),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: CompanionLaunch.muted,
+                        color: HomePalette.muted,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    _clock(date),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: HomePalette.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  if (unread > 0)
-                    UnreadBadge(count: unread)
-                  else
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18,
-                      color: Color(0xFFBDB5AC),
-                    ),
-                ],
+              if (unread > 0) ...[
+                UnreadBadge(count: unread, color: HomePalette.accent),
+                const SizedBox(width: 6),
+              ],
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 19,
+                color: Color(0xFFC2B9B0),
               ),
             ],
           ),
@@ -390,7 +372,17 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
         in _groups.where((g) => !g.archived && g.lastMessage != null)) {
       items.add((
         date: g.lastActivity,
-        avatar: GroupAvatar(members: g.activeMembers, size: 46),
+        avatar: Container(
+          width: 54,
+          height: 54,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Color(0xFFF9ECE3),
+          ),
+          child: ClipOval(
+            child: GroupAvatar(members: g.activeMembers, size: 54),
+          ),
+        ),
         name: g.name,
         preview:
             '${g.senderNameFor(g.lastMessage!)}：${g.lastMessage!.content}',
@@ -403,8 +395,25 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
         .where((r) => r.messageCount > 0 && !r.archived)) {
       items.add((
         date: r.lastMessageAt ?? DateTime(2000),
-        avatar: ClipOval(
-          child: AssistantAvatar(role: r.name, size: 46, cornerRadius: 23),
+        avatar: Container(
+          width: 54,
+          height: 54,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Color(0xFFF9ECE3),
+          ),
+          child: ClipOval(
+            child: Transform.scale(
+              scale: 1.15,
+              alignment: const Alignment(0, -0.3),
+              child: AssistantAvatar(
+                role: r.name,
+                size: 54,
+                cornerRadius: 27,
+                closePortrait: true,
+              ),
+            ),
+          ),
         ),
         name: r.displayName,
         preview: r.lastMessage ?? '和搭子聊聊吧',
@@ -421,7 +430,6 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
           avatar: top[i].avatar,
           name: top[i].name,
           preview: top[i].preview,
-          date: top[i].date,
           unread: top[i].unread,
           group: top[i].group,
           showDivider: i < top.length - 1,
@@ -449,7 +457,7 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
           onRefresh: refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
             children: [
               if (widget.showHeader)
                 HomeGreeting(
@@ -485,15 +493,16 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
                   ),
                   roles: roles,
                   active: widget.active,
+                  headline: widget.showHeader ? '今天，想和谁一起？' : null,
                   onChat: widget.onChat,
                   onDetail: widget.onDetail,
                   onAll: _allPartners,
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 11),
               LayoutBuilder(builder: (context, constraints) {
                 final compact = constraints.maxWidth < 330 ||
                     MediaQuery.textScalerOf(context).scale(14) > 17.5;
-                final iconSize = compact ? 38.0 : 50.0;
+                final iconSize = compact ? 50.0 : 72.0;
                 return IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -501,7 +510,7 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
                       _editorialFeatureCard(
                         illustration: ClayGamepadIllustration(size: iconSize),
                         title: '搭子小聚',
-                        subtitle: '组队游戏 · 轻松派对',
+                        subtitle: '组队 · 派对',
                         startColor: HomePalette.partyStart,
                         endColor: HomePalette.partyEnd,
                         badgeColor: HomePalette.accent,
@@ -511,8 +520,8 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
                       const SizedBox(width: 10),
                       _editorialFeatureCard(
                         illustration: ClayLightbulbIllustration(size: iconSize),
-                        title: '社区推荐',
-                        subtitle: '热门玩法 · 精选搭子',
+                        title: '社区灵感',
+                        subtitle: '热门 · 搭子',
                         startColor: HomePalette.communityStart,
                         endColor: HomePalette.communityEnd,
                         badgeColor: const Color(0xFFE78946),
@@ -523,18 +532,77 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
                   ),
                 );
               }),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Material(
+                    color: HomePalette.pillIdle,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      onTap: widget.onCommunity,
+                      borderRadius: BorderRadius.circular(999),
+                      child: const Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.explore_outlined,
+                              size: 15,
+                              color: HomePalette.ink,
+                            ),
+                            SizedBox(width: 5),
+                            Text(
+                              '社区推荐',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: HomePalette.ink,
+                              ),
+                            ),
+                            SizedBox(width: 3),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 15,
+                              color: HomePalette.muted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _allPartners,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 28),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      foregroundColor: HomePalette.muted,
+                    ),
+                    child: const Text(
+                      '全部 ›',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: HomePalette.recentSurface,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: HomePalette.entryBorder),
+                  border: Border.all(
+                    color: HomePalette.entryBorder.withValues(alpha: .75),
+                  ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x0B543D2C),
-                      blurRadius: 16,
-                      offset: Offset(0, 6),
+                      color: Color(0x0660412E),
+                      blurRadius: 14,
+                      offset: Offset(0, 4),
                     ),
                   ],
                 ),
@@ -544,25 +612,17 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
                     InkWell(
                       onTap: widget.onMessages,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 14, 6),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                         child: Row(
                           children: [
                             Expanded(
                               child: Text(
                                 '最近聊天',
                                 style: BingoTypography.sectionTitle.copyWith(
-                                  fontSize: 16.5,
+                                  fontSize: 17.5,
                                   fontWeight: FontWeight.w800,
                                   color: HomePalette.ink,
                                 ),
-                              ),
-                            ),
-                            const Text(
-                              '全部聊天 ›',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: HomePalette.muted,
                               ),
                             ),
                           ],
