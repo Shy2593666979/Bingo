@@ -170,6 +170,34 @@ class _RoleEditorPageState extends State<RoleEditorPage>
     super.dispose();
   }
 
+  static const _standeeTemplates = <(String key, String label)>[
+    ('girlfriend', '元气女孩'),
+    ('boyfriend', '温柔男生'),
+    ('bestie', '甜酷闺蜜'),
+    ('bro', '阳光兄弟'),
+    ('senior_sister', '温柔学姐'),
+    ('senior_brother', '清冷学长'),
+    ('teacher', '知性导师'),
+    ('fitness', '运动搭子'),
+    ('confidant', '治愈树洞'),
+    ('child', '可爱萌娃'),
+  ];
+  String? _selectedTemplate;
+
+  Future<void> _selectStandeeTemplate(String key) async {
+    try {
+      final data = await rootBundle.load('assets/avatars_square/$key.webp');
+      final bytes = data.buffer.asUint8List();
+      if (!mounted) return;
+      setState(() {
+        _selectedTemplate = key;
+        _avatarData = base64Encode(bytes);
+      });
+    } catch (_) {
+      if (mounted) showCenterToast(context, '立绘模板读取失败，请重试');
+    }
+  }
+
   Future<void> _chooseAvatar() async {
     try {
       final picked =
@@ -180,7 +208,10 @@ class _RoleEditorPageState extends State<RoleEditorPage>
               builder: (_) =>
                   AvatarCropPage(image: picked['bytes'] as Uint8List)));
       if (image != null && mounted) {
-        setState(() => _avatarData = base64Encode(image));
+        setState(() {
+          _selectedTemplate = null;
+          _avatarData = base64Encode(image);
+        });
       }
     } on PlatformException catch (error) {
       if (mounted) showCenterToast(context, error.message ?? '无法打开相册，请重试');
@@ -578,6 +609,87 @@ class _RoleEditorPageState extends State<RoleEditorPage>
                                                                               '上传头像',
                                                                               style: TextStyle(fontSize: 10, color: BingoPalette.primary))
                                                                         ]))))),
+                                            if (!_builtin) ...[
+                                              const SizedBox(height: 12),
+                                              const Text(
+                                                '或选透明立绘（首页破框展示）',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: BingoPalette.muted,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              SizedBox(
+                                                height: 62,
+                                                child: ListView.separated(
+                                                  scrollDirection:
+                                                      Axis.horizontal,
+                                                  itemCount:
+                                                      _standeeTemplates.length,
+                                                  separatorBuilder: (_, __) =>
+                                                      const SizedBox(width: 8),
+                                                  itemBuilder: (_, index) {
+                                                    final (key, label) =
+                                                        _standeeTemplates[
+                                                            index];
+                                                    final active =
+                                                        _selectedTemplate ==
+                                                            key;
+                                                    return Semantics(
+                                                      button: true,
+                                                      selected: active,
+                                                      label: '选用$label透明立绘',
+                                                      child: InkWell(
+                                                        onTap: () =>
+                                                            _selectStandeeTemplate(
+                                                                key),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(14),
+                                                        child: AnimatedContainer(
+                                                          duration:
+                                                              const Duration(
+                                                                  milliseconds:
+                                                                      160),
+                                                          width: 54,
+                                                          height: 62,
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .all(3),
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: active
+                                                                ? const Color(
+                                                                    0xFFFAE6DC)
+                                                                : BingoPalette
+                                                                    .surface,
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        14),
+                                                            border: Border.all(
+                                                              color: active
+                                                                  ? BingoPalette
+                                                                      .primary
+                                                                  : BingoPalette
+                                                                      .line,
+                                                              width: active
+                                                                  ? 1.8
+                                                                  : 1,
+                                                            ),
+                                                          ),
+                                                          child: Image.asset(
+                                                            'assets/avatars_square/$key.webp',
+                                                            fit: BoxFit.contain,
+                                                            cacheWidth: 160,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                              ),
+                                            ],
                                             _label('人物名称'),
                                             _field(
                                                 keyName: 'role-name',

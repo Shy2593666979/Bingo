@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:bingo/core/role_avatar_store.dart';
 import 'package:bingo/core/theme/app_theme.dart';
@@ -138,7 +140,7 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
     });
     if (!_strip.hasClients) return;
     final position = _strip.position;
-    const approxPillWidth = 96.0;
+    final approxPillWidth = position.viewportDimension / 4;
     final left = _index * approxPillWidth;
     final right = left + approxPillWidth;
     final first = position.pixels;
@@ -308,8 +310,9 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
         child: LayoutBuilder(
           builder: (context, constraints) {
             final narrow = constraints.maxWidth < 335;
-            final gap = narrow ? 5.0 : 8.5;
-            final avatarSize = narrow ? 30.0 : pillHeight;
+            final gap = narrow ? 5.0 : 7.0;
+            final pillWidth = (constraints.maxWidth - gap * 3) / 4;
+            final avatarSize = narrow ? 28.0 : 34.0;
             return ListView.separated(
               controller: _strip,
               scrollDirection: Axis.horizontal,
@@ -321,51 +324,50 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                 return Semantics(
                   selected: selected,
                   button: true,
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
-                    child: InkWell(
-                      key: ValueKey('companion-card-${role.id}'),
+                  child: SizedBox(
+                    width: pillWidth,
+                    height: pillHeight,
+                    child: Material(
+                      color: Colors.transparent,
                       borderRadius: BorderRadius.circular(999),
-                      onTap: () => _move(_page + index - _index),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: EdgeInsets.fromLTRB(
-                            narrow ? 2 : 0, 0, narrow ? 7 : 13, 0),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          gradient: selected
-                              ? const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color(0xFFE97D58),
-                                    HomePalette.accentDeep,
-                                  ],
-                                )
-                              : null,
-                          color: selected ? null : HomePalette.pillIdle,
-                          boxShadow: selected
-                              ? [
-                                  BoxShadow(
-                                    color: HomePalette.accent
-                                        .withValues(alpha: .26),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: avatarSize,
-                              height: avatarSize,
-                              child: ClipOval(
-                                child: Transform.scale(
-                                  scale: 1.18,
-                                  alignment: const Alignment(0, -0.35),
+                      child: InkWell(
+                        key: ValueKey('companion-card-${role.id}'),
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => _move(_page + index - _index),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: EdgeInsets.fromLTRB(
+                              narrow ? 2.5 : 3.5, 0, narrow ? 4 : 5, 0),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            gradient: selected
+                                ? const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Color(0xFFE97D58),
+                                      HomePalette.accentDeep,
+                                    ],
+                                  )
+                                : null,
+                            color: selected ? null : HomePalette.pillIdle,
+                            boxShadow: selected
+                                ? [
+                                    BoxShadow(
+                                      color: HomePalette.accent
+                                          .withValues(alpha: .26),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: avatarSize,
+                                height: avatarSize,
+                                child: ClipOval(
                                   child: AssistantAvatar(
                                     role: role.name,
                                     size: avatarSize,
@@ -374,25 +376,23 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                                   ),
                                 ),
                               ),
-                            ),
-                            SizedBox(width: narrow ? 4 : 7),
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                  maxWidth: narrow ? 40 : 108),
-                              child: Text(
-                                role.displayName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: narrow ? 11.5 : 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: selected
-                                      ? Colors.white
-                                      : HomePalette.ink,
+                              SizedBox(width: narrow ? 3 : 4),
+                              Expanded(
+                                child: Text(
+                                  role.displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: narrow ? 11 : 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: selected
+                                        ? Colors.white
+                                        : HomePalette.ink,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -404,6 +404,82 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
         ),
       ),
     ]);
+  }
+
+  static final Map<int, bool> _transparencyCache = <int, bool>{};
+  static final Set<int> _probingTransparency = <int>{};
+
+  static int _bytesKey(Uint8List bytes) =>
+      Object.hash(bytes.length, bytes.isEmpty ? 0 : bytes[0],
+          bytes.length > 32 ? bytes[32] : 0, bytes.isEmpty ? 0 : bytes.last);
+
+  static bool _isTransparentWebp(Uint8List bytes) =>
+      bytes.length > 20 &&
+      bytes[0] == 0x52 &&
+      bytes[1] == 0x49 &&
+      bytes[2] == 0x46 &&
+      bytes[3] == 0x46 &&
+      bytes[8] == 0x57 &&
+      bytes[9] == 0x45 &&
+      bytes[10] == 0x42 &&
+      bytes[11] == 0x50 &&
+      bytes[12] == 0x56 &&
+      bytes[13] == 0x50 &&
+      bytes[14] == 0x38 &&
+      bytes[15] == 0x58 &&
+      (bytes[20] & 0x10) != 0;
+
+  static bool _looksLikeAlphaPng(Uint8List bytes) =>
+      bytes.length > 26 &&
+      bytes[0] == 0x89 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x4E &&
+      bytes[3] == 0x47 &&
+      (bytes[25] == 4 || bytes[25] == 6);
+
+  bool _isTransparentCutout(Uint8List bytes) {
+    if (_isTransparentWebp(bytes)) return true;
+    final key = _bytesKey(bytes);
+    final cached = _transparencyCache[key];
+    if (cached != null) return cached;
+    if (_probingTransparency.add(key)) {
+      unawaited(_probeTransparency(bytes, key));
+    }
+    // Optimistically avoid flashing a frame on RGBA PNG cutouts while 32x32 probe finishes (~1ms).
+    return _looksLikeAlphaPng(bytes);
+  }
+
+  Future<void> _probeTransparency(Uint8List bytes, int key) async {
+    var transparent = false;
+    try {
+      final codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: 32,
+        targetHeight: 32,
+      );
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (data != null) {
+        final w = image.width;
+        final h = image.height;
+        int alphaAt(int x, int y) => data.getUint8((y * w + x) * 4 + 3);
+        final tl = alphaAt(1.clamp(0, w - 1), 1.clamp(0, h - 1));
+        final tr = alphaAt((w - 2).clamp(0, w - 1), 1.clamp(0, h - 1));
+        transparent = tl < 30 && tr < 30;
+      }
+      image.dispose();
+      codec.dispose();
+    } catch (_) {
+      transparent = false;
+    } finally {
+      _probingTransparency.remove(key);
+      final prev = _transparencyCache[key];
+      _transparencyCache[key] = transparent;
+      if (mounted && prev != transparent) {
+        setState(() {});
+      }
+    }
   }
 
   Widget _card(RoleOption role, int roleIndex, String greeting, double popOut) {
@@ -438,7 +514,8 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
               ),
             ),
           ),
-          // Right portrait: Dramatic pop-out for transparent cutouts, Polaroid for photos
+          // Right portrait: Native pop-out for all transparent cutouts (official, community & custom PNG/WebP);
+          // seamless soft-feathered blend for opaque uploaded photos (zero glaring white frame).
           Positioned(
             top: 0,
             right: 0,
@@ -448,7 +525,7 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
               listenable: RoleAvatarStore.images,
               builder: (context, _) {
                 final uploaded = RoleAvatarStore.images.value[role.name];
-                if (uploaded == null) {
+                if (uploaded == null || _isTransparentCutout(uploaded)) {
                   final asset = squareAvatarAsset(
                     RoleAvatarStore.assets[role.name] ??
                         assistantAvatarAsset(role.name),
@@ -473,17 +550,26 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                             child: SizedBox(
                               width: portraitAreaWidth,
                               height: constraints.maxHeight,
-                              child: Image.asset(
-                                asset,
-                                fit: BoxFit.contain,
-                                alignment: Alignment.bottomRight,
-                                cacheWidth: 640,
-                                errorBuilder: (_, __, ___) => AssistantAvatar(
-                                  role: role.name,
-                                  size: photoSize,
-                                  cornerRadius: 20,
-                                ),
-                              ),
+                              child: uploaded != null
+                                  ? Image.memory(
+                                      uploaded,
+                                      gaplessPlayback: true,
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.bottomRight,
+                                      cacheWidth: 640,
+                                    )
+                                  : Image.asset(
+                                      asset,
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.bottomRight,
+                                      cacheWidth: 640,
+                                      errorBuilder: (_, __, ___) =>
+                                          AssistantAvatar(
+                                        role: role.name,
+                                        size: photoSize,
+                                        cornerRadius: 20,
+                                      ),
+                                    ),
                             ),
                           ),
                         ],
@@ -491,41 +577,53 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                     ),
                   );
                 }
-                return Align(
-                  alignment: const Alignment(0.32, 0.34),
-                  child: Semantics(
-                    button: true,
-                    label: '查看$name的资料',
-                    child: GestureDetector(
-                      onTap: () => _open(widget.onDetail, role),
-                      child: Transform.rotate(
-                        angle: 0.025,
-                        child: Container(
-                          width: photoSize,
-                          height: photoSize,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: Colors.white, width: 3.4),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x267C523E),
-                                blurRadius: 18,
-                                offset: Offset(0, 8),
+                // Truly opaque user photo: borderless soft-feathered blend melting into the cloud
+                return Semantics(
+                  button: true,
+                  label: '查看$name的资料',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => _open(widget.onDetail, role),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.bottomRight,
+                      children: [
+                        Positioned(
+                          right: 8,
+                          top: math.max(4, popOut - 14),
+                          child: const WarmSparksDecoration(),
+                        ),
+                        Positioned(
+                          top: popOut,
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: ClipPath(
+                            clipper: const HeroPortraitBottomClipper(),
+                            child: ShaderMask(
+                              blendMode: BlendMode.dstIn,
+                              shaderCallback: (rect) => const RadialGradient(
+                                center: Alignment(0.18, 0.0),
+                                radius: 0.92,
+                                colors: [
+                                  Colors.white,
+                                  Colors.white,
+                                  Color(0xB8FFFFFF),
+                                  Colors.transparent,
+                                ],
+                                stops: [0.0, 0.56, 0.78, 1.0],
+                              ).createShader(rect),
+                              child: Image.memory(
+                                uploaded,
+                                gaplessPlayback: true,
+                                fit: BoxFit.cover,
+                                alignment: const Alignment(0, -0.25),
+                                cacheWidth: 512,
                               ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(18.5),
-                            child: Image.memory(
-                              uploaded,
-                              gaplessPlayback: true,
-                              fit: BoxFit.cover,
-                              cacheWidth: 420,
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 );

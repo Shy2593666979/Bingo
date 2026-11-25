@@ -64,10 +64,11 @@ class AssistantAvatar extends StatelessWidget {
                   [RoleAvatarStore.images, RoleAvatarStore.backgrounds]),
               builder: (context, _) {
                 final uploaded = RoleAvatarStore.images.value[role];
-                final inset = uploaded == null ? 0.0 : size * .035;
+                final isCircle = cornerRadius != null && cornerRadius! >= size / 2;
+                final inset = (uploaded == null || isCircle) ? 0.0 : size * .03;
                 final portrait = Transform.scale(
-                    scale: closePortrait ? 1.38 : 1,
-                    alignment: Alignment.topCenter,
+                    scale: closePortrait ? 1.22 : 1,
+                    alignment: const Alignment(0, -0.45),
                     child: uploaded != null
                         ? Image.memory(uploaded,
                             gaplessPlayback: true,

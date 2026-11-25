@@ -7,24 +7,36 @@ abstract final class RoleAvatarStore {
   static final images = ValueNotifier<Map<String, Uint8List>>({});
   static final backgrounds = ValueNotifier<Map<String, int>>({});
   static const backgroundPalette = <int>[
-    0xFFFBECF0, // Rose
-    0xFFF6EEE7, // Cream
-    0xFFEEF1E9, // Sage
-    0xFFECF0F4, // Blue
-    0xFFF0EDF5, // Lavender
-    0xFFF8EFE8, // Peach
-    0xFFEDF3EF, // Mint
-    0xFFF5EDF2, // Mauve
+    0xFFFBECE4, // Warm Peach
+    0xFFF6ECE1, // Warm Cream
+    0xFFFDF1DD, // Warm Honey
+    0xFFF5E8DF, // Soft Apricot
+    0xFFF3EBE3, // Warm Oat
+    0xFFFAE9E0, // Soft Blush
+    0xFFF5EFE6, // Milk Tea
+    0xFFF8EAE4, // Warm Rose
   ];
-  static const _previousPalette = <int>[
-    0xFFFCE6ED,
-    0xFFF5EDDC,
-    0xFFEAF0E4,
-    0xFFE7EFF7,
-    0xFFEEE8F6,
-    0xFFF8E9DF,
-    0xFFE3F1ED,
-    0xFFF3E7EF,
+  static const _legacyPalettes = <List<int>>[
+    <int>[
+      0xFFFBECF0, // Old Rose
+      0xFFF6EEE7, // Old Cream
+      0xFFEEF1E9, // Old Sage
+      0xFFECF0F4, // Old Blue
+      0xFFF0EDF5, // Old Lavender
+      0xFFF8EFE8, // Old Peach
+      0xFFEDF3EF, // Old Mint
+      0xFFF5EDF2, // Old Mauve
+    ],
+    <int>[
+      0xFFFCE6ED,
+      0xFFF5EDDC,
+      0xFFEAF0E4,
+      0xFFE7EFF7,
+      0xFFEEE8F6,
+      0xFFF8E9DF,
+      0xFFE3F1ED,
+      0xFFF3E7EF,
+    ],
   ];
   static final _roleIds = <String, String>{};
   static final _colorsById = <String, int>{};
@@ -77,9 +89,21 @@ abstract final class RoleAvatarStore {
           ((saved >> 8) & 255) >= 200 &&
           (saved & 255) >= 200;
       if (valid) {
-        // Keep the assigned hue; soften old saved colors to the approved set.
-        final previous = _previousPalette.indexOf(saved);
-        final restored = previous < 0 ? saved : backgroundPalette[previous];
+        // Migrate any saved color outside the current warm editorial palette.
+        int restored;
+        if (backgroundPalette.contains(saved)) {
+          restored = saved;
+        } else {
+          int? mapped;
+          for (final legacy in _legacyPalettes) {
+            final idx = legacy.indexOf(saved);
+            if (idx >= 0) {
+              mapped = backgroundPalette[idx % backgroundPalette.length];
+              break;
+            }
+          }
+          restored = mapped ?? _defaultBackground(roleId);
+        }
         _colorsById[roleId] = restored;
         final updated = {...backgrounds.value};
         for (final entry in _roleIds.entries) {

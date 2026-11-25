@@ -403,15 +403,11 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
             color: Color(0xFFF9ECE3),
           ),
           child: ClipOval(
-            child: Transform.scale(
-              scale: 1.15,
-              alignment: const Alignment(0, -0.3),
-              child: AssistantAvatar(
-                role: r.name,
-                size: 54,
-                cornerRadius: 27,
-                closePortrait: true,
-              ),
+            child: AssistantAvatar(
+              role: r.name,
+              size: 54,
+              cornerRadius: 27,
+              closePortrait: true,
             ),
           ),
         ),
