@@ -94,7 +94,8 @@ class GamePortrait extends StatelessWidget {
           borderRadius: BorderRadius.circular(size * .22),
           child: ColoredBox(
               color: const Color(0xFFFAF2F6),
-              child: EntertainmentPortrait(person))));
+              child: EntertainmentPortrait(person,
+                  cacheWidth: (size * 3).ceil().clamp(120, 240)))));
 }
 
 class GameRoster extends StatelessWidget {

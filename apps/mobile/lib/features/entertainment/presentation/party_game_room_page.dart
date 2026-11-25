@@ -145,7 +145,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
     } else {
       _maybeOpenActionModal();
     }
-    timer = Timer.periodic(const Duration(milliseconds: 800), (_) => refresh());
+    timer = Timer.periodic(const Duration(milliseconds: 1000), (_) => refresh());
   }
 
   Future<void> _dismissIdentityIntro() async {
@@ -235,7 +235,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
   }
 
   Future<void> refresh() async {
-    if (polling || finished || !mounted) return;
+    if (polling || finished || paused || !mounted) return;
     polling = true;
     try {
       update(await widget.gateway.getPartyGame(id));
@@ -1741,21 +1741,22 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                                                 color: muted)),
                                       ]))),
                       ])),
-              Container(
-                  color: barBg,
-                  child: PartySeatStrip(
-                      people: people,
-                      hostId: s['host_id'] as String?,
-                      username: widget.profile.username ?? '我',
-                      userAvatarData: widget.profile.userAvatarData,
-                      nightMode: night,
-                      showSeatNumbers: !truth,
-                      eliminatedIds: {
-                        for (final p in s['people'] as List)
-                          if (!(s['alive'] as List).contains(p['id']))
-                            p['id'] as String
-                      },
-                      activeId: highlightActor)),
+              RepaintBoundary(
+                  child: Container(
+                      color: barBg,
+                      child: PartySeatStrip(
+                          people: people,
+                          hostId: s['host_id'] as String?,
+                          username: widget.profile.username ?? '我',
+                          userAvatarData: widget.profile.userAvatarData,
+                          nightMode: night,
+                          showSeatNumbers: !truth,
+                          eliminatedIds: {
+                            for (final p in s['people'] as List)
+                              if (!(s['alive'] as List).contains(p['id']))
+                                p['id'] as String
+                          },
+                          activeId: highlightActor))),
               if (truth &&
                   !showFinished &&
                   s['question'] is String &&
@@ -1806,78 +1807,84 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                 GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     onTap: () => FocusScope.of(context).unfocus(),
-                    child: ListView(
-                        controller: scroll,
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 52),
-                        children: [
-                          for (final item in visibleMessages) bubble(item),
-                          if (mySpeakTurn)
-                            Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                child: Row(children: [
-                                  Expanded(
-                                      child: Divider(
-                                          color: accent.withValues(alpha: .28),
-                                          thickness: 1)),
-                                  Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10),
-                                      child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(Icons.mic_none_rounded,
-                                                size: 14, color: accent),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                                phase == 'last_words'
-                                                    ? '你已出局 · 可留下遗言'
-                                                    : '轮到你发言',
-                                                style: TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: accent)),
-                                          ])),
-                                  Expanded(
-                                      child: Divider(
-                                          color: accent.withValues(alpha: .28),
-                                          thickness: 1)),
-                                ])),
-                          if (!finished &&
-                              !_replies.busy &&
-                              s['waiting_user'] == true)
-                            Container(
-                                margin:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 10),
-                                decoration: BoxDecoration(
-                                    color: accent.withValues(
-                                        alpha: night ? .16 : .09),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                        color: accent.withValues(alpha: .24))),
-                                child: Row(children: [
-                                  Icon(Icons.waving_hand_rounded,
-                                      size: 16, color: accent),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                      child: Text(
-                                          truth
-                                              ? '大家在等你回应，可以直接文字或语音说说'
-                                              : '大家聊得差不多了，你可以补充发言，或点击进入投票',
-                                          style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                              color: night ? ink : gameInk))),
-                                ])),
-                          if (showFinished && s['identities'] is Map)
-                            _settlementCard(
-                                Map<String, dynamic>.from(
-                                    s['identities'] as Map),
-                                night),
-                          if (showFinished && truth) _truthSummaryCard(),
-                        ])),
+                    child: Builder(builder: (context) {
+                      final trailing = <Widget>[
+                        if (mySpeakTurn)
+                          Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                              child: Row(children: [
+                                Expanded(
+                                    child: Divider(
+                                        color: accent.withValues(alpha: .28),
+                                        thickness: 1)),
+                                Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10),
+                                    child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.mic_none_rounded,
+                                              size: 14, color: accent),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                              phase == 'last_words'
+                                                  ? '你已出局 · 可留下遗言'
+                                                  : '轮到你发言',
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: accent)),
+                                        ])),
+                                Expanded(
+                                    child: Divider(
+                                        color: accent.withValues(alpha: .28),
+                                        thickness: 1)),
+                              ])),
+                        if (!finished &&
+                            !_replies.busy &&
+                            s['waiting_user'] == true)
+                          Container(
+                              margin: const EdgeInsets.symmetric(vertical: 10),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              decoration: BoxDecoration(
+                                  color: accent.withValues(
+                                      alpha: night ? .16 : .09),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                      color: accent.withValues(alpha: .24))),
+                              child: Row(children: [
+                                Icon(Icons.waving_hand_rounded,
+                                    size: 16, color: accent),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                    child: Text(
+                                        truth
+                                            ? '大家在等你回应，可以直接文字或语音说说'
+                                            : '大家聊得差不多了，你可以补充发言，或点击进入投票',
+                                        style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                            color: night ? ink : gameInk))),
+                              ])),
+                        if (showFinished && s['identities'] is Map)
+                          _settlementCard(
+                              Map<String, dynamic>.from(
+                                  s['identities'] as Map),
+                              night),
+                        if (showFinished && truth) _truthSummaryCard(),
+                      ];
+                      final messageCount = visibleMessages.length;
+                      return ListView.builder(
+                          controller: scroll,
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 52),
+                          addAutomaticKeepAlives: false,
+                          itemCount: messageCount + trailing.length,
+                          itemBuilder: (context, index) => index < messageCount
+                              ? bubble(visibleMessages[index])
+                              : trailing[index - messageCount]);
+                    })),
                 if (!finished && !paused && !_replies.busy)
                   Positioned(
                       right: 14,
@@ -1927,6 +1934,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                     enabled: canSpeak && !busy && retry == null,
                     onSend: (v) => act('say', v),
                     onVoiceSend: _sendVoice,
+                    onVoiceRecordStart: _replies.interrupt,
                     speechGateway: _speechGateway,
                     onCall: startVoice,
                     textController: input,
@@ -2498,7 +2506,9 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                                                             FontWeight.w700,
                                                         color: muted)),
                                               if (speaking)
-                                                SpeakingWave(color: accent),
+                                                RepaintBoundary(
+                                                    child: SpeakingWave(
+                                                        color: accent)),
                                               if (isPrivate)
                                                 Container(
                                                     padding: const EdgeInsets

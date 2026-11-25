@@ -465,16 +465,26 @@ class PartyGameService:
                 choice = await self.ai.choose(state, actor, night_options, instruction)
                 rules.night_choice(state, actor, choice)
         elif phase == "vote":
-            actor = next((p for p in state["queue"] if p != rules.SELF), None)
-            if actor is None:
+            ai_voters = [p for p in state["queue"] if p != rules.SELF]
+            if not ai_voters:
                 return False
-            choice = await self.ai.choose(
-                state,
-                actor,
-                rules.options(state, actor),
-                "独立投票，不知道其他人的未公布选票。狼人可以配合自己的阵营。",
+            # Votes are strictly independent and sealed until everyone votes, so
+            # evaluate all AI ballots in parallel to avoid multi-second stalls.
+            ballots = await asyncio.gather(
+                *(
+                    self.ai.choose(
+                        state,
+                        voter,
+                        rules.options(state, voter),
+                        "独立投票，不知道其他人的未公布选票。狼人可以配合自己的阵营。",
+                    )
+                    for voter in ai_voters
+                )
             )
-            rules.cast_vote(state, actor, choice)
+            for voter, choice in zip(ai_voters, ballots, strict=True):
+                if state["phase"] != "vote" or voter not in state["queue"]:
+                    break
+                rules.cast_vote(state, voter, choice)
         elif phase == "discuss":
             limit = 5 if state["mode"] == "truth" else 8
             eligible = {

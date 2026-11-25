@@ -7,8 +7,9 @@ import 'package:flutter/material.dart';
 /// The original transparent project portraits, without a square avatar frame.
 /// Uploaded portraits stay attached to the actual role, never to a fixed name.
 class EntertainmentPortrait extends StatelessWidget {
-  const EntertainmentPortrait(this.person, {super.key});
+  const EntertainmentPortrait(this.person, {this.cacheWidth = 180, super.key});
   final GameCompanion person;
+  final int cacheWidth;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: RoleAvatarStore.images,
@@ -20,7 +21,7 @@ class EntertainmentPortrait extends StatelessWidget {
         final fallback = Image.asset(asset,
             fit: BoxFit.contain,
             alignment: Alignment.bottomCenter,
-            cacheWidth: 600);
+            cacheWidth: cacheWidth);
         return bytes == null
             ? fallback
             : ClipRRect(
@@ -29,6 +30,7 @@ class EntertainmentPortrait extends StatelessWidget {
                     gaplessPlayback: true,
                     fit: BoxFit.contain,
                     alignment: Alignment.bottomCenter,
+                    cacheWidth: cacheWidth,
                     errorBuilder: (_, __, ___) => fallback));
       });
 }

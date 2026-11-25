@@ -127,17 +127,32 @@ def reset_request_id(token: Token[str | None]) -> None:
     REQUEST_ID.reset(token)
 
 
+class _SafeTimedRotatingFileHandler(TimedRotatingFileHandler):
+    """Avoid crashing or spamming stderr on Windows when reload/parent holds the log file."""
+
+    def doRollover(self) -> None:
+        try:
+            super().doRollover()
+        except PermissionError:
+            current_time = int(datetime.now(BEIJING_TIMEZONE).timestamp())
+            next_rollover = self.computeRollover(current_time)
+            while next_rollover <= current_time:
+                next_rollover += self.interval
+            self.rolloverAt = next_rollover
+
+
 def _file_handler(
     path: Path,
     settings: LoggingSettings,
     formatter: logging.Formatter,
 ) -> TimedRotatingFileHandler:
-    handler = TimedRotatingFileHandler(
+    handler = _SafeTimedRotatingFileHandler(
         path,
         when="midnight",
         interval=1,
         backupCount=settings.retention_days,
         encoding="utf-8",
+        delay=True,
     )
     handler.setLevel(getattr(logging, settings.level))
     handler.setFormatter(formatter)

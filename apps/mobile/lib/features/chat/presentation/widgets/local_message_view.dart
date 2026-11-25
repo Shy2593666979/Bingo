@@ -31,6 +31,7 @@ class _LocalMessageViewState extends State<LocalMessageView>
   static String? _playbackOwner;
   String get owner => '${widget.account}:${widget.messageKey}';
   bool playing = false, failed = false;
+  (bool, bool, bool, Object?, Object?, bool, bool)? _lastSignature;
   late final pulse = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 650));
   static const device = MethodChannel('bingo/device_tools');
@@ -41,8 +42,22 @@ class _LocalMessageViewState extends State<LocalMessageView>
     _bind();
   }
 
+  (bool, bool, bool, Object?, Object?, bool, bool) _signature() {
+    final data = store.item(widget.messageKey);
+    return (
+      store.ready,
+      data['hidden'] == true,
+      data['voice'] == true,
+      data['duration_ms'],
+      data['transcript'],
+      data['transcript_visible'] == true,
+      data['transcription_pending'] == true,
+    );
+  }
+
   void _bind() {
     store = MessagePresentationStore.forAccount(widget.account);
+    _lastSignature = _signature();
     store.addListener(_changed);
     unawaited(store.load().then((_) => _changed()).catchError((Object _) {
       if (mounted) setState(() => failed = true);
@@ -50,7 +65,11 @@ class _LocalMessageViewState extends State<LocalMessageView>
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final next = _signature();
+    if (next == _lastSignature) return;
+    _lastSignature = next;
+    setState(() {});
   }
 
   @override
@@ -60,6 +79,8 @@ class _LocalMessageViewState extends State<LocalMessageView>
       store.removeListener(_changed);
       _stop();
       _bind();
+    } else if (oldWidget.messageKey != widget.messageKey) {
+      _lastSignature = _signature();
     }
   }
 
