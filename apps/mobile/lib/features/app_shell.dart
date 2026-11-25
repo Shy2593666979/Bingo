@@ -288,6 +288,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       onOpenGroup: _openGroup,
                       onCreateGroup: _createGroup,
                       onCreateRole: _newRole,
+                      onEntertainment: () => _selectTab(2),
                       onCommunity: () => _selectTab(3),
                       onMessages: () => _onTabReady(
                           1, () => _conversationsKey.currentState?.showChats()),

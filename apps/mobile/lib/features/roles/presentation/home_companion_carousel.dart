@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:bingo/core/design/home_artwork_icon.dart';
+import 'package:bingo/core/role_avatar_store.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/theme/home_palette.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
+import 'package:bingo/features/roles/presentation/home_editorial_art.dart';
 import 'package:bingo/features/roles/presentation/home_postcard_background.dart';
 import 'package:bingo/shared/widgets/assistant_avatar.dart';
+import 'package:bingo/shared/widgets/avatar_frame.dart';
 import 'package:flutter/material.dart';
 
 class HomeCompanionCarousel extends StatefulWidget {
@@ -134,10 +136,10 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
     });
     if (!_strip.hasClients) return;
     final position = _strip.position;
-    final cell = position.viewportDimension / 5;
+    const approxPillWidth = 96.0;
+    final left = _index * approxPillWidth;
+    final right = left + approxPillWidth;
     final first = position.pixels;
-    final left = _index * cell;
-    final right = left + cell;
     final target = left < first
         ? left
         : right > first + position.viewportDimension
@@ -160,8 +162,6 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
 
   bool _onCarouselSettled(ScrollEndNotification notification) {
     if (notification.depth == 0) {
-      // A neighboring page is prepared before it enters the viewport. Keep
-      // that text intact during reverse drags and the page-changed rebuild.
       _slideGreetings.removeWhere((page, _) => (page - _page).abs() > 1);
     }
     return false;
@@ -182,16 +182,14 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
     final dotCount = math.min(widget.roles.length, 5);
     final firstDot =
         (_index - dotCount ~/ 2).clamp(0, widget.roles.length - dotCount);
-    final height =
-        (MediaQuery.sizeOf(context).width - 28).clamp(260.0, 440.0) * .54 +
-            math.max(0, scale.scale(21) - 21) * 2.4 +
-            math.max(0, scale.scale(14) - 14) * 4;
-    final controlStyle = TextButton.styleFrom(
-      minimumSize: const Size(42, 35),
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      foregroundColor: HomePalette.muted,
-    );
+    const popOut = 18.0;
+    final cardHeight =
+        (MediaQuery.sizeOf(context).width - 32).clamp(260.0, 440.0) * .49 +
+            math.max(0, scale.scale(22) - 22) * 2.2 +
+            math.max(0, scale.scale(13) - 13) * 3.8;
+    final totalHeight = cardHeight + popOut;
+    final pillHeight = 44 + math.max(0, scale.scale(13) - 13) * 1.4;
+
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Listener(
         onPointerDown: (_) => _touching = true,
@@ -203,283 +201,421 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
           _touching = false;
           _schedule();
         },
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x16B46A84),
-                  blurRadius: 24,
-                  offset: Offset(0, 10)),
-              BoxShadow(
-                  color: Color(0x0A000000),
-                  blurRadius: 6,
-                  offset: Offset(0, 2)),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: SizedBox(
-              height: height,
-              child: Stack(alignment: Alignment.center, children: [
-                const Positioned.fill(
-                    child: CustomPaint(painter: HomePostcardBackground())),
-                NotificationListener<ScrollEndNotification>(
-                  onNotification: _onCarouselSettled,
-                  child: PageView.builder(
-                    controller: _pages,
-                    physics: _multiple
-                        ? const PageScrollPhysics()
-                        : const NeverScrollableScrollPhysics(),
-                    itemCount: _multiple ? null : 1,
-                    onPageChanged: _pageChanged,
-                    itemBuilder: (context, page) => _card(
-                        widget.roles[page % widget.roles.length],
-                        _greetingFor(page)),
-                  ),
-                ),
-                Positioned.fill(
-                    child: IgnorePointer(
-                        child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: HomePalette.heroBorder),
-                  ),
-                ))),
-              ]),
+        child: SizedBox(
+          height: totalHeight,
+          child: NotificationListener<ScrollEndNotification>(
+            onNotification: _onCarouselSettled,
+            child: PageView.builder(
+              controller: _pages,
+              clipBehavior: Clip.none,
+              physics: _multiple
+                  ? const PageScrollPhysics()
+                  : const NeverScrollableScrollPhysics(),
+              itemCount: _multiple ? null : 1,
+              onPageChanged: _pageChanged,
+              itemBuilder: (context, page) => _card(
+                widget.roles[page % widget.roles.length],
+                _greetingFor(page),
+                popOut,
+              ),
             ),
           ),
         ),
       ),
-      if (_multiple)
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 2),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              for (var i = firstDot; i < firstDot + dotCount; i++)
-                Semantics(
+      const SizedBox(height: 12),
+      SizedBox(
+        key: const ValueKey('companion-preview'),
+        height: pillHeight,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final narrow = constraints.maxWidth < 335;
+            final gap = narrow ? 5.0 : 8.0;
+            final avatarSize = narrow ? 24.0 : 30.0;
+            return ListView.separated(
+              controller: _strip,
+              scrollDirection: Axis.horizontal,
+              itemCount: widget.roles.length,
+              separatorBuilder: (_, __) => SizedBox(width: gap),
+              itemBuilder: (context, index) {
+                final role = widget.roles[index];
+                final selected = index == _index;
+                return Semantics(
+                  selected: selected,
                   button: true,
-                  selected: i == _index,
-                  label: '切换到${widget.roles[i].displayName}',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _move(_page + i - _index),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Material(
+                    color: selected ? HomePalette.accent : HomePalette.pillIdle,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      key: ValueKey('companion-card-${role.id}'),
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => _move(_page + index - _index),
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        key: ValueKey('carousel-dot-${widget.roles[i].id}'),
-                        width: i == _index ? 18 : 6,
-                        height: 6,
+                        duration: const Duration(milliseconds: 200),
+                        padding: EdgeInsets.fromLTRB(
+                            narrow ? 3 : 4, 3, narrow ? 7 : 12, 3),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(6),
-                          color: i == _index
-                              ? HomePalette.accent
-                              : HomePalette.accent.withValues(alpha: .22),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: selected
+                                ? HomePalette.accent
+                                : HomePalette.pillBorder,
+                          ),
+                          boxShadow: selected
+                              ? [
+                                  BoxShadow(
+                                    color: HomePalette.accent
+                                        .withValues(alpha: .24),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ]
+                              : const [
+                                  BoxShadow(
+                                    color: Color(0x07000000),
+                                    blurRadius: 6,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(1.0),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: selected
+                                    ? Colors.white.withValues(alpha: .88)
+                                    : const Color(0xFFF6F1EA),
+                              ),
+                              child: ClipOval(
+                                child: AssistantAvatar(
+                                  role: role.name,
+                                  size: avatarSize,
+                                  cornerRadius: avatarSize / 2,
+                                  closePortrait: true,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: narrow ? 4 : 5),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  maxWidth: narrow ? 44 : 108),
+                              child: Text(
+                                role.displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: narrow ? 11.5 : 13,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: selected
+                                      ? Colors.white
+                                      : HomePalette.ink,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                ),
-            ]),
-          ),
+                );
+              },
+            );
+          },
         ),
-      const SizedBox(height: 14),
-      Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFF1EBF0)),
-          boxShadow: const [
-            BoxShadow(
-                color: Color(0x09000000),
-                blurRadius: 14,
-                offset: Offset(0, 4)),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Expanded(
-                child: Text('今天想和谁聊聊？',
-                    style: BingoTypography.sectionTitle.copyWith(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: HomePalette.ink)),
-              ),
-              TextButton(
-                  style: controlStyle,
-                  onPressed: widget.onAll,
-                  child: const Text('全部 ›', style: TextStyle(fontSize: 12))),
-            ]),
-            const SizedBox(height: 6),
-            SizedBox(
-              key: const ValueKey('companion-preview'),
-              height: 58 + scale.scale(12) * 1.4,
-              child: LayoutBuilder(
-                builder: (context, constraints) => ListView.builder(
-                  controller: _strip,
-                  scrollDirection: Axis.horizontal,
-                  itemExtent: constraints.maxWidth / 5,
-                  itemCount: widget.roles.length,
-                  itemBuilder: (context, index) {
-                    final role = widget.roles[index];
-                    final selected = index == _index;
-                    final size =
-                        (constraints.maxWidth / 5 - 11).clamp(32.0, 44.0);
-                    return Semantics(
-                      selected: selected,
-                      button: true,
-                      child: InkWell(
-                        key: ValueKey('companion-card-${role.id}'),
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => _move(_page + index - _index),
-                        child: Column(children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(15),
-                              border: Border.all(
-                                color: selected
-                                    ? HomePalette.accent
-                                    : const Color(0xFFF0E7EC),
-                                width: selected ? 2 : 1,
-                              ),
-                              boxShadow: selected
-                                  ? [
-                                      BoxShadow(
-                                          color: HomePalette.accent
-                                              .withValues(alpha: .22),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 3))
-                                    ]
-                                  : null,
-                            ),
-                            child: AssistantAvatar(
-                                role: role.name,
-                                size: size,
-                                closePortrait: true),
+      ),
+      const SizedBox(height: 6),
+      Row(
+        children: [
+          if (_multiple)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = firstDot; i < firstDot + dotCount; i++)
+                  Semantics(
+                    button: true,
+                    selected: i == _index,
+                    label: '切换到${widget.roles[i].displayName}',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _move(_page + i - _index),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 3, vertical: 6),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          key: ValueKey('carousel-dot-${widget.roles[i].id}'),
+                          width: i == _index ? 16 : 5.5,
+                          height: 5.5,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(6),
+                            color: i == _index
+                                ? HomePalette.accent
+                                : HomePalette.accent.withValues(alpha: .22),
                           ),
-                          const SizedBox(height: 5),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: Text(role.displayName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: BingoTypography.caption.copyWith(
-                                    color: selected
-                                        ? HomePalette.accent
-                                        : HomePalette.ink,
-                                    fontWeight: selected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500)),
-                          ),
-                        ]),
+                        ),
                       ),
-                    );
-                  },
-                ),
-              ),
+                    ),
+                  ),
+              ],
             ),
-          ],
-        ),
+          const Spacer(),
+          TextButton(
+            onPressed: widget.onAll,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44, 28),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: HomePalette.muted,
+            ),
+            child: const Text(
+              '全部 ›',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
       ),
     ]);
   }
 
-  Widget _card(RoleOption role, String greeting) {
+  Widget _card(RoleOption role, String greeting, double popOut) {
     final name = role.displayName;
     final action = name.runes.length > 7 ? '和搭子聊聊' : '和$name聊聊';
+    final (topColor, bottomColor, hillColor) = HomePalette.tintFor(role.id);
+
     return LayoutBuilder(builder: (context, constraints) {
-      final avatarSize = (constraints.maxWidth * .39).clamp(80.0, 150.0);
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(children: [
-          Semantics(
-            button: true,
-            label: '查看$name的资料',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => _open(widget.onDetail, role),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white, width: 2.5),
-                  boxShadow: const [
-                    BoxShadow(
-                        color: Color(0x189D5871),
-                        blurRadius: 12,
-                        offset: Offset(0, 5)),
-                  ],
+      final portraitAreaWidth = (constraints.maxWidth * .46).clamp(112.0, 182.0);
+      final photoSize =
+          math.min(portraitAreaWidth - 18, constraints.maxHeight - popOut - 24)
+              .clamp(84.0, 138.0);
+
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Main warm rounded studio card
+          Positioned(
+            top: popOut,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x18A86C4F),
+                    blurRadius: 22,
+                    offset: Offset(0, 10),
+                  ),
+                  BoxShadow(
+                    color: Color(0x08000000),
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(28),
+                child: CustomPaint(
+                  painter: HomePostcardBackground(
+                    topColor: topColor,
+                    bottomColor: bottomColor,
+                    hillColor: hillColor,
+                  ),
                 ),
-                position: DecorationPosition.foreground,
-                child: AssistantAvatar(
-                    role: role.name, size: avatarSize, cornerRadius: 20),
               ),
             ),
           ),
-          const SizedBox(width: 15),
-          Expanded(
+          // Subtle inner highlight border
+          Positioned(
+            top: popOut,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: .72),
+                    width: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Right portrait: Dual-mode adaptive (pop-out for transparent official
+          // cutouts; Polaroid art frame for opaque community/user photos).
+          Positioned(
+            top: 0,
+            right: 4,
+            bottom: 0,
+            width: portraitAreaWidth,
+            child: ListenableBuilder(
+              listenable: RoleAvatarStore.images,
+              builder: (context, _) {
+                final uploaded = RoleAvatarStore.images.value[role.name];
+                if (uploaded == null) {
+                  final asset = squareAvatarAsset(
+                    RoleAvatarStore.assets[role.name] ??
+                        assistantAvatarAsset(role.name),
+                  );
+                  return Semantics(
+                    button: true,
+                    label: '查看$name的资料',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: () => _open(widget.onDetail, role),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.bottomCenter,
+                        children: [
+                          Positioned(
+                            right: 10,
+                            top: popOut + 6,
+                            child: const WarmSparksDecoration(),
+                          ),
+                          ClipRRect(
+                            borderRadius: const BorderRadius.only(
+                              bottomRight: Radius.circular(28),
+                            ),
+                            child: Image.asset(
+                              asset,
+                              fit: BoxFit.contain,
+                              alignment: Alignment.bottomCenter,
+                              cacheWidth: 512,
+                              errorBuilder: (_, __, ___) => AssistantAvatar(
+                                role: role.name,
+                                size: photoSize,
+                                cornerRadius: 20,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                return Align(
+                  alignment: Alignment(0.2, 0.22),
+                  child: Semantics(
+                    button: true,
+                    label: '查看$name的资料',
+                    child: GestureDetector(
+                      onTap: () => _open(widget.onDetail, role),
+                      child: Transform.rotate(
+                        angle: 0.028,
+                        child: Container(
+                          width: photoSize,
+                          height: photoSize,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: Colors.white, width: 3.2),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x227C523E),
+                                blurRadius: 16,
+                                offset: Offset(0, 7),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18.5),
+                            child: Image.memory(
+                              uploaded,
+                              gaplessPlayback: true,
+                              fit: BoxFit.cover,
+                              cacheWidth: 420,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          // Left text + solid obsidian CTA button
+          Positioned(
+            top: popOut + 14,
+            bottom: 14,
+            left: 18,
+            right: portraitAreaWidth - 6,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: [
-                  Flexible(
-                      child: Text(name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: BingoTypography.sectionTitle.copyWith(
-                              fontSize: 22,
-                              height: 1.15,
-                              fontWeight: FontWeight.w700,
-                              color: HomePalette.heroInk))),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.favorite_rounded,
-                      color: HomePalette.accent, size: 14),
-                ]),
-                const SizedBox(height: 7),
-                Text('“$greeting”',
-                    key: ValueKey('carousel-greeting-${role.id}'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 13.5,
-                        height: 1.4,
-                        color: Color(0xFF5D4C54))),
+                Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: BingoTypography.sectionTitle.copyWith(
+                    fontSize: 23,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                    color: HomePalette.heroInk,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '“$greeting”',
+                  key: ValueKey('carousel-greeting-${role.id}'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    height: 1.42,
+                    color: HomePalette.heroSubInk,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => _open(widget.onChat, role),
                   style: FilledButton.styleFrom(
                     backgroundColor: HomePalette.action,
                     foregroundColor: Colors.white,
-                    elevation: 2,
-                    shadowColor: HomePalette.action.withValues(alpha: .35),
+                    elevation: 0,
                     shape: const StadiumBorder(),
                     minimumSize: const Size(0, 38),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     textStyle: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(
-                        child: Text(action,
-                            maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    const SizedBox(width: 3),
-                    const HomeArtworkIcon(HomeArtwork.next,
-                        size: 13, color: Colors.white),
-                  ]),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          action,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ]),
+        ],
       );
     });
   }
