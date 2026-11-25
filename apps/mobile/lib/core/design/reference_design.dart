@@ -139,7 +139,7 @@ class ReferenceSurface extends StatelessWidget {
   final EdgeInsets padding;
   @override
   Widget build(BuildContext context) => Material(
-      color: const Color(0xFFFAFAFA),
+      color: BingoPalette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(padding: padding, child: child));
 }
@@ -250,16 +250,11 @@ class ReferenceNavigation extends StatelessWidget {
             ? 2
             : switch (selected) { 0 => 0, 1 => 1, 2 => 3, _ => 4 };
     final extra = (MediaQuery.textScalerOf(context).scale(11.5) - 11.5) * 1.4;
-    final warmNav = page == 0;
     return Material(
-        color: warmNav ? HomePalette.navBackground : Colors.white,
+        color: HomePalette.navBackground,
         child: DecoratedBox(
-            decoration: BoxDecoration(
-                border: Border(
-                    top: BorderSide(
-                        color: warmNav
-                            ? HomePalette.navTopLine
-                            : const Color(0xFFF0EBE3)))),
+            decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: HomePalette.navTopLine))),
             child: SafeArea(
                 top: false,
                 child: SizedBox(
@@ -301,12 +296,8 @@ class ReferenceNavigation extends StatelessWidget {
                                               selected: slot == page,
                                               size: 25,
                                               color: slot == page
-                                                  ? (slot == 0
-                                                      ? HomePalette.accent
-                                                      : BingoPalette.primary)
-                                                  : page == 0
-                                                      ? HomePalette.navInk
-                                                      : const Color(0xFF7D7873),
+                                                  ? HomePalette.accent
+                                                  : HomePalette.navInk,
                                             )
                                           else if (homeStyle)
                                             HomeArtworkIcon(
@@ -326,12 +317,9 @@ class ReferenceNavigation extends StatelessWidget {
                                             ApprovedNavIcon(
                                                 page: page,
                                                 item: slot,
-                                                activeColor: slot == 0
-                                                    ? HomePalette.accent
-                                                    : null,
-                                                inactiveColor: page == 0
-                                                    ? HomePalette.navInk
-                                                    : null),
+                                                activeColor: HomePalette.accent,
+                                                inactiveColor:
+                                                    HomePalette.navInk),
                                           if (entertainment ||
                                               slot != 2 ||
                                               homeStyle) ...[
@@ -358,21 +346,8 @@ class ReferenceNavigation extends StatelessWidget {
                                                         ? FontWeight.w700
                                                         : FontWeight.w600,
                                                     color: slot == page
-                                                        ? (slot == 0
-                                                            ? HomePalette.accent
-                                                            : entertainment
-                                                                ? BingoPalette
-                                                                    .primary
-                                                                : homeStyle
-                                                                    ? HomePalette
-                                                                        .accent
-                                                                    : BingoPalette
-                                                                        .ink)
-                                                        : page == 0
-                                                            ? HomePalette.navInk
-                                                            : Color(homeStyle
-                                                                ? 0xFF989294
-                                                                : 0xFF7D7873)))
+                                                        ? HomePalette.accent
+                                                        : HomePalette.navInk))
                                           ],
                                         ])))))
                     ])))));

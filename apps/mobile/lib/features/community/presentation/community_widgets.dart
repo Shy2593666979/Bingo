@@ -43,7 +43,7 @@ class SharedCompanionAvatar extends StatelessWidget {
         child: SizedBox.square(
             dimension: size,
             child: ColoredBox(
-                color: const Color(0xFFEDE7EB),
+                color: const Color(0xFFEDE2D6),
                 child: Transform.scale(
                     scale: allowed.contains(share.avatarAsset) ? 1.38 : 1,
                     alignment: Alignment.topCenter,
@@ -127,12 +127,12 @@ class CommunityTags extends StatelessWidget {
           .map((tag) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                  color: const Color(0xFFF6F6F6),
+                  color: const Color(0xFFEFE4D8),
                   borderRadius: BorderRadius.circular(20)),
               child: Text(tag.startsWith('#') ? tag.substring(1) : tag,
                   style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF444444),
+                      color: Color(0xFF5A5048),
                       fontWeight: FontWeight.w600))))
           .toList());
 }

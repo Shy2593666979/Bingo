@@ -167,7 +167,7 @@ class _SettingsPageState extends State<SettingsPage> {
               color: BingoPalette.muted));
   @override
   Widget build(BuildContext context) => Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BingoPalette.ice,
       appBar: AppBar(
           title: const Text('设置'),
           centerTitle: true,
@@ -278,7 +278,7 @@ class _StoragePage extends StatefulWidget {
 class _StoragePageState extends State<_StoragePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BingoPalette.ice,
       appBar: AppBar(title: const Text('数据与存储'), centerTitle: true),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         const ReferenceSurface(

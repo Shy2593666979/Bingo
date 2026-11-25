@@ -23,7 +23,7 @@ class _ProfileMenuPainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 32, size.height / 32);
     final paint = Paint()
-      ..color = const Color(0xFF2C333D)
+      ..color = const Color(0xFF2B2623)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.1
       ..strokeCap = StrokeCap.round

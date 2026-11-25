@@ -3,11 +3,11 @@ import 'package:bingo/features/entertainment/presentation/entertainment_art.dart
 import 'package:bingo/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 
-const gameInk = Color(0xFF29262A);
-const gameMuted = Color(0xFF857D83);
-const gameLine = Color(0xFFEDE7EB);
-const gameRose = Color(0xFFED5688);
-const gameLilac = Color(0xFFA382C1);
+const gameInk = Color(0xFF1E1C1A);
+const gameMuted = Color(0xFF837971);
+const gameLine = Color(0xFFECE2D6);
+const gameRose = Color(0xFFD96141);
+const gameLilac = Color(0xFF9C7A68);
 
 class GameAccent extends StatelessWidget {
   const GameAccent({super.key});
@@ -50,9 +50,9 @@ class GameSurface extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: lilac
-                  ? const [Color(0xFFF5EDFC), Color(0xFFFFFAFD)]
-                  : const [Color(0xFFFFF0F7), Color(0xFFFFFBFD)]),
-          border: Border.all(color: lilac ? const Color(0xFFE6D5F0) : gameLine),
+                  ? const [Color(0xFFF6EFE8), Color(0xFFFCF7F0)]
+                  : const [Color(0xFFFDEEE4), Color(0xFFFCF7F0)]),
+          border: Border.all(color: lilac ? const Color(0xFFE7DBD0) : gameLine),
           borderRadius: BorderRadius.circular(22)),
       child: child);
 }
@@ -69,7 +69,7 @@ class GameButton extends StatelessWidget {
       child: FilledButton(
           onPressed: onPressed,
           style: FilledButton.styleFrom(
-              backgroundColor: outlined ? Colors.white : gameRose,
+              backgroundColor: outlined ? const Color(0xFFFCF7F0) : gameRose,
               foregroundColor: outlined ? gameRose : Colors.white,
               minimumSize: const Size(0, 52),
               side: outlined ? const BorderSide(color: gameLine) : null,
@@ -93,7 +93,7 @@ class GamePortrait extends StatelessWidget {
       child: ClipRRect(
           borderRadius: BorderRadius.circular(size * .22),
           child: ColoredBox(
-              color: const Color(0xFFFAF2F6),
+              color: const Color(0xFFF3E7DC),
               child: EntertainmentPortrait(person,
                   cacheWidth: (size * 3).ceil().clamp(120, 240)))));
 }

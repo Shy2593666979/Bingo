@@ -315,7 +315,7 @@ class MessagesPageState extends State<MessagesPage> {
                         ]),
                         const SizedBox(height: 18),
                         Material(
-                            color: Colors.white,
+                            color: BingoPalette.surface,
                             borderRadius: BorderRadius.circular(24),
                             clipBehavior: Clip.antiAlias,
                             child: Column(children: [
@@ -458,11 +458,12 @@ class MessagesPageState extends State<MessagesPage> {
                             setState(() => _query = value.trim()),
                         style: const TextStyle(fontSize: 14),
                         decoration: const InputDecoration(
-                            fillColor: BingoPalette.blush,
+                            fillColor: BingoPalette.surface,
                             enabledBorder: OutlineInputBorder(
                                 borderRadius:
                                     BorderRadius.all(Radius.circular(24)),
-                                borderSide: BorderSide.none),
+                                borderSide: BorderSide(
+                                    color: BingoPalette.line)),
                             hintText: '搜索搭子或聊天记录',
                             prefixIconConstraints:
                                 BoxConstraints(minWidth: 40, minHeight: 40),
@@ -551,10 +552,28 @@ class MessagesPageState extends State<MessagesPage> {
             ])));
   }
 
-  Widget _listGroup(List<_Chat> items) => Column(children: [
-        for (var i = 0; i < items.length; i++)
-          _tile(items[i], divider: i < items.length - 1)
-      ]);
+  Widget _listGroup(List<_Chat> items) => Container(
+        margin: const EdgeInsets.symmetric(horizontal: 14),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: BingoPalette.surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: BingoPalette.line.withValues(alpha: .75),
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0660412E),
+              blurRadius: 14,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(children: [
+          for (var i = 0; i < items.length; i++)
+            _tile(items[i], divider: i < items.length - 1)
+        ]),
+      );
 
   Future<void> _newMenu() async {
     final box = _newButtonKey.currentContext?.findRenderObject() as RenderBox?;
@@ -691,7 +710,7 @@ class MessagesPageState extends State<MessagesPage> {
     return Material(
         key: ValueKey('chat-${role?.id ?? group!.id}'),
         color: _openingId == (role?.id ?? group!.id)
-            ? const Color(0xFFF3F3F3)
+            ? const Color(0xFFF2E7DA)
             : Colors.transparent,
         child: InkWell(
             onTap: () => _open(item),
@@ -723,9 +742,9 @@ class MessagesPageState extends State<MessagesPage> {
                                         style: const TextStyle(
                                             fontSize: 15,
                                             height: 1.25,
-                                            fontWeight: FontWeight.w500,
-                                            letterSpacing: 0.25,
-                                            color: Color(0xFF212121)))),
+                                            fontWeight: FontWeight.w600,
+                                            letterSpacing: 0.2,
+                                            color: BingoPalette.ink))),
                               ])),
                               const SizedBox(width: 10),
                               Text(_time(item.date),
@@ -733,7 +752,7 @@ class MessagesPageState extends State<MessagesPage> {
                                       fontSize: 12,
                                       height: 1.35,
                                       fontWeight: FontWeight.w400,
-                                      color: Color(0xFFBDBDBD))),
+                                      color: BingoPalette.muted)),
                             ]),
                         const SizedBox(height: 5),
                         Row(children: [
@@ -742,11 +761,11 @@ class MessagesPageState extends State<MessagesPage> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 12.5,
                                       height: 1.35,
                                       fontWeight: FontWeight.w400,
-                                      letterSpacing: 0.25,
-                                      color: Color(0xFFBDBDBD)))),
+                                      letterSpacing: 0.2,
+                                      color: BingoPalette.muted))),
                           if (unread > 0) ...[
                             const SizedBox(width: 10),
                             UnreadBadge(count: unread)

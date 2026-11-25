@@ -81,9 +81,9 @@ class _GameSetupPageState extends State<GameSetupPage> {
         if (!didPop) _back();
       },
       child: Scaffold(
-          backgroundColor: const Color(0xFFFAF7F9),
+          backgroundColor: const Color(0xFFF5EDE3),
           appBar: AppBar(
-              backgroundColor: const Color(0xFFFAF7F9),
+              backgroundColor: const Color(0xFFF5EDE3),
               elevation: 0,
               scrolledUnderElevation: 0,
               centerTitle: true,
@@ -94,11 +94,11 @@ class _GameSetupPageState extends State<GameSetupPage> {
                       child: TextButton.icon(
                           style: TextButton.styleFrom(
                               foregroundColor: gameRose,
-                              backgroundColor: Colors.white,
+                              backgroundColor: const Color(0xFFFCF7F0),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 6),
                               minimumSize: const Size(0, 32),
-                              side: const BorderSide(color: Color(0xFFF1E6EC)),
+                              side: const BorderSide(color: gameLine),
                               shape: const StadiumBorder()),
                           onPressed: () => setState(() => _step = 1),
                           icon: const Icon(Icons.tune_rounded, size: 16),

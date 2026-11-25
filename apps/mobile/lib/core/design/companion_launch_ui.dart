@@ -9,7 +9,7 @@ abstract final class CompanionLaunch {
   static const line = BingoPalette.line;
   static const tint = BingoPalette.softSurface;
   static const icon = BingoPalette.primary;
-  static const background = BoxDecoration(color: Colors.white);
+  static const background = BoxDecoration(color: BingoPalette.ice);
   static bool compact(BuildContext context) =>
       MediaQuery.sizeOf(context).width <= 380;
   static bool narrow(BuildContext context) =>

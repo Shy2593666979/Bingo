@@ -71,12 +71,12 @@ class PartyDecorationPainter extends CustomPainter {
     c.drawPath(
         p,
         outline
-            ? _line(0xFFE86B98, 2.2)
+            ? _line(0xFFE07152, 2.2)
             : (Paint()
               ..shader = const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFFF88DB1), Color(0xFFE96391)])
+                      colors: [Color(0xFFF49576), Color(0xFFD96141)])
                   .createShader(const Rect.fromLTWH(-17, -17, 35, 31))));
     c.restore();
   }
@@ -89,8 +89,8 @@ class PartyDecorationPainter extends CustomPainter {
       ..moveTo(-6, -9)
       ..cubicTo(-5, -18, 10, -18, 10, -8)
       ..cubicTo(10, -2, 2, -1, 1, 5);
-    c.drawPath(p, _line(0xFFE56994, 5.3));
-    c.drawCircle(const Offset(1, 13), 3.2, _fill(0xFFE56994));
+    c.drawPath(p, _line(0xFFDC6847, 5.3));
+    c.drawCircle(const Offset(1, 13), 3.2, _fill(0xFFDC6847));
     c.restore();
   }
 
@@ -104,7 +104,7 @@ class PartyDecorationPainter extends CustomPainter {
     c.drawRRect(
         r.shift(const Offset(0, 3)),
         Paint()
-          ..color = const Color(0xFFD57598).withValues(alpha: .20)
+          ..color = const Color(0xFFC9785B).withValues(alpha: .22)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
     c.drawRRect(
         r,
@@ -112,8 +112,8 @@ class PartyDecorationPainter extends CustomPainter {
           ..shader = const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Colors.white, Color(0xFFFFFAFC)]).createShader(rect));
-    c.drawRRect(r, _line(0xFFD56891, 1.3));
+              colors: [Color(0xFFFFFBF7), Color(0xFFFFF5EC)]).createShader(rect));
+    c.drawRRect(r, _line(0xFFDA7254, 1.3));
     if (question) {
       _question(c, 0, 0, size.width / 57);
     } else {

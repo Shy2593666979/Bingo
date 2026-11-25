@@ -55,7 +55,7 @@ class _CommunitySceneState extends State<CommunityScene> {
     final value = await showModalBottomSheet<int>(
         context: context,
         showDragHandle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: BingoPalette.surface,
         builder: (sheet) => SafeArea(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
               for (final entry in [
@@ -81,12 +81,13 @@ class _CommunitySceneState extends State<CommunityScene> {
       OutlinedButton(
           onPressed: onTap,
           style: OutlinedButton.styleFrom(
+              backgroundColor: BingoPalette.surface,
               foregroundColor: BingoPalette.ink,
               minimumSize: const Size(0, 40),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               padding: EdgeInsets.symmetric(
                   horizontal: CompanionLaunch.narrow(context) ? 8 : 12),
-              side: const BorderSide(color: Color(0xFFF1F1F1)),
+              side: const BorderSide(color: BingoPalette.line),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(23))),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -154,9 +155,9 @@ class _CommunitySceneState extends State<CommunityScene> {
                               style: CompanionLaunch.text(14),
                               decoration: InputDecoration(
                                   hintText: '搜索搭子',
-                                  fillColor: Colors.white,
+                                  fillColor: BingoPalette.surface,
                                   hintStyle: CompanionLaunch.text(14,
-                                      color: const Color(0xFF999999)),
+                                      color: BingoPalette.muted),
                                   prefixIcon: const Icon(Icons.search_rounded,
                                       size: 22),
                                   prefixIconConstraints: const BoxConstraints(
@@ -265,11 +266,10 @@ class _CommunitySceneState extends State<CommunityScene> {
   Widget _categoryChip(int index) {
     final selected = _category == index;
     return Material(
-        color: selected ? BingoPalette.primary : Colors.white,
+        color: selected ? BingoPalette.primary : BingoPalette.surface,
         shape: StadiumBorder(
             side: BorderSide(
-                color:
-                    selected ? BingoPalette.primary : const Color(0xFFF1F1F1))),
+                color: selected ? BingoPalette.primary : BingoPalette.line)),
         child: InkWell(
             customBorder: const StadiumBorder(),
             onTap: () {
@@ -283,7 +283,7 @@ class _CommunitySceneState extends State<CommunityScene> {
                 child: Text(_categories[index],
                     style: CompanionLaunch.text(14,
                         color: selected ? Colors.white : BingoPalette.ink,
-                        weight: FontWeight.w400)))));
+                        weight: FontWeight.w500)))));
   }
 
   Widget _post(CommunityShare share) {
@@ -293,9 +293,9 @@ class _CommunitySceneState extends State<CommunityScene> {
         key: ValueKey('community-share-${share.id}'),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Material(
-            color: Colors.white,
+            color: BingoPalette.surface,
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(22),
                 side: const BorderSide(color: BingoPalette.line)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -356,7 +356,7 @@ class _CommunitySceneState extends State<CommunityScene> {
                                                         horizontal: 10,
                                                         vertical: 2),
                                                 backgroundColor:
-                                                    const Color(0xFFFFF0F5),
+                                                    const Color(0xFFFAE6DC),
                                                 foregroundColor:
                                                     BingoPalette.primary,
                                                 disabledForegroundColor:

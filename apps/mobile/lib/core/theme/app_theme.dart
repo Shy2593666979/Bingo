@@ -34,30 +34,30 @@ abstract final class BingoTypography {
 }
 
 abstract final class BingoPalette {
-  static const ink = Color(0xFF262626);
-  static const primary = Color(0xFFEE5B88);
-  static const primaryText = Color(0xFFB92E5B);
-  static const sage = Color(0xFFEE5B88);
-  static const muted = Color(0xFF737373);
-  static const surface = Colors.white;
-  static const pageTop = Colors.white;
-  static const pageBottom = Color(0xFFFFFFFF);
-  static const rose = Color(0xFFF45D88);
+  static const ink = Color(0xFF1E1C1A);
+  static const primary = Color(0xFFD96141);
+  static const primaryText = Color(0xFFB54325);
+  static const sage = Color(0xFFE67A56);
+  static const muted = Color(0xFF837971);
+  static const surface = Color(0xFFFCF7F0);
+  static const pageTop = Color(0xFFF5EDE3);
+  static const pageBottom = Color(0xFFF5EDE3);
+  static const rose = Color(0xFFDF6B4B);
   static const gold = Color(0xFFE6A342);
-  static const lavender = Color(0xFFEE5B88);
+  static const lavender = Color(0xFFD96141);
   static const blue = primary;
-  static const cyan = Color(0xFFE9A3B6);
+  static const cyan = Color(0xFFF0B49B);
   static const violet = sage;
-  static const blush = Color(0xFFF7F7F7);
-  static const ice = Colors.white;
-  static const line = Color(0xFFF0F0F0);
-  static const softSurface = Color(0xFFFAFAFA);
-  static const voiceSurface = Color(0xFFF7F7F7);
+  static const blush = Color(0xFFEDE2D6);
+  static const ice = Color(0xFFF5EDE3);
+  static const line = Color(0xFFECE2D6);
+  static const softSurface = Color(0xFFF7EFE5);
+  static const voiceSurface = Color(0xFFF3EADF);
   // Conversation colors remain independent of the app's navigation accent.
   static const userBubble = Color(0xFFE7FECC);
   static const userBubbleBorder = Color(0xFFB7C4CA);
   static const online = Color(0xFF63BB68);
-  static const accentBorder = Color(0xFFEFEFEF);
+  static const accentBorder = Color(0xFFE7DDD0);
   static const avatarButton = blush;
   static const avatarButtonInk = primary;
   static const mintBackground = ice;
@@ -92,7 +92,7 @@ abstract final class BingoPalette {
   static const companionGlow = RadialGradient(
     center: Alignment(0.9, -1),
     radius: 1,
-    colors: [blush, Color(0x00FBE9EF)],
+    colors: [blush, Color(0x00FAE6DC)],
   );
 }
 
@@ -221,8 +221,8 @@ ThemeData buildBingoTheme() {
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
-      backgroundColor: BingoPalette.softSurface,
-      selectedColor: const Color(0xFFFFF0F5),
+      backgroundColor: BingoPalette.surface,
+      selectedColor: const Color(0xFFFAE6DC),
       side: const BorderSide(color: BingoPalette.accentBorder),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       labelStyle: const TextStyle(fontSize: 13, color: BingoPalette.ink),
@@ -241,13 +241,13 @@ ThemeData buildBingoTheme() {
     dividerTheme: const DividerThemeData(
         color: BingoPalette.line, thickness: 1, space: 1),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: BingoPalette.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: Colors.white,
+      color: BingoPalette.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       textStyle: const TextStyle(fontSize: 14, color: BingoPalette.ink),
@@ -267,7 +267,7 @@ ThemeData buildBingoTheme() {
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: BingoPalette.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

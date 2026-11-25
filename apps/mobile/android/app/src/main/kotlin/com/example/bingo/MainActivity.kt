@@ -343,8 +343,7 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "setCommunityChrome" -> {
-                        val enabled = call.argument<Boolean>("enabled") == true
-                        baseStatusBarColor = if (enabled) Color.WHITE else Color.parseColor("#F5EDE3")
+                        baseStatusBarColor = Color.parseColor("#F5EDE3")
                         updatePageChromeColors()
                         result.success(null)
                     }

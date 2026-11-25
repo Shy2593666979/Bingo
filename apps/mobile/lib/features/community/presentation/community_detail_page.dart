@@ -286,11 +286,11 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
             share.persona?['prompt'] as String? ??
             share.introduction;
     return Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: BingoPalette.ice,
         appBar: AppBar(
             title: const Text('搭子分享'),
             centerTitle: true,
-            backgroundColor: Colors.white,
+            backgroundColor: BingoPalette.ice,
             actions: [
               IconButton(
                   tooltip: '更多选项',

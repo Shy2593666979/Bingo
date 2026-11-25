@@ -31,7 +31,7 @@ class EntertainmentHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-      color: Colors.white,
+      color: const Color(0xFFF5EDE3),
       child: SafeArea(
           bottom: false,
           child: RefreshIndicator(
@@ -80,15 +80,15 @@ class EntertainmentHome extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 15,
                             height: 1.5,
-                            color: Color(0xFF625C61))),
+                            color: Color(0xFF6B6058))),
                     Align(
                         alignment: Alignment.centerLeft,
                         child: Container(
                             width: 103,
-                            height: 2,
+                            height: 2.5,
                             margin: const EdgeInsets.only(top: 6, bottom: 20),
                             decoration: BoxDecoration(
-                                color: const Color(0xFFF39AB8),
+                                color: const Color(0xFFE79578),
                                 borderRadius: BorderRadius.circular(8)))),
                     if (loading) const LinearProgressIndicator(minHeight: 2),
                     if (failed)
@@ -124,8 +124,8 @@ class EntertainmentHome extends StatelessWidget {
                           child: const Text('全部搭子 ›',
                               style: TextStyle(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w400,
-                                  color: Color(0xFF94697E)))),
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF8A766B)))),
                     ]),
                     const SizedBox(height: 12),
                     Row(
@@ -148,10 +148,10 @@ class EntertainmentHome extends StatelessWidget {
                                               clipBehavior: Clip.antiAlias,
                                               decoration: BoxDecoration(
                                                   color:
-                                                      const Color(0xFFFAF2F6),
+                                                      const Color(0xFFFCF7F0),
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                          15)),
+                                                          16)),
                                               child: EntertainmentPortrait(
                                                   person)),
                                           const SizedBox(height: 6),
@@ -173,7 +173,7 @@ class EntertainmentHome extends StatelessWidget {
                                             onStart(CompanionGame.truth),
                                         child: const CircleAvatar(
                                             radius: 14,
-                                            backgroundColor: Color(0xFFFAF2F6),
+                                            backgroundColor: Color(0xFFEDE2D6),
                                             child: Icon(Icons.more_horiz,
                                                 size: 17, color: gameMuted))))),
                         ]),
@@ -191,7 +191,7 @@ class EntertainmentHome extends StatelessWidget {
                               color: gameInk)),
                       const SizedBox(height: 8),
                       Material(
-                          color: const Color(0xFFFCF2F6),
+                          color: const Color(0xFFFCF7F0),
                           borderRadius: BorderRadius.circular(18),
                           child: InkWell(
                               onTap: onResume,
@@ -202,7 +202,7 @@ class EntertainmentHome extends StatelessWidget {
                                   decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(18),
                                       border: Border.all(
-                                          color: const Color(0xFFF1E4EB))),
+                                          color: const Color(0xFFECE2D6))),
                                   child: Row(children: [
                                     const PartyDecoration(
                                         PartyDecorationKind.resume,
@@ -286,12 +286,12 @@ class _Activity extends StatelessWidget {
                                   end: Alignment.bottomRight,
                                   colors: truth
                                       ? const [
-                                          Color(0xFFFFF0F7),
-                                          Color(0xFFFCE1EE)
+                                          Color(0xFFFDE9DD),
+                                          Color(0xFFF8CFBC)
                                         ]
                                       : const [
-                                          Color(0xFFFFF0E3),
-                                          Color(0xFFFFF0E8)
+                                          Color(0xFFFDF2DA),
+                                          Color(0xFFF8E1B4)
                                         ])))),
                   Positioned(
                       right: 0,
