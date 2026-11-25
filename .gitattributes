@@ -3,5 +3,7 @@
 *.ps1 text eol=crlf
 *.sh text eol=lf
 *.jar binary
+# Keep Dart application logic in stats; focus the breakdown on the Python backend.
 apps/mobile/test/** linguist-detectable=false
-apps/mobile/lib/features/chat/data/** linguist-detectable=false
+apps/mobile/lib/**/presentation/** linguist-detectable=false
+*.py linguist-detectable=true

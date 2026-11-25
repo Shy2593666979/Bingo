@@ -1,3 +1,4 @@
+import 'package:bingo/features/entertainment/presentation/party_decoration.dart';
 import 'package:bingo/features/entertainment/domain/game_setup.dart';
 import 'package:bingo/features/entertainment/presentation/entertainment_art.dart';
 import 'package:bingo/features/entertainment/presentation/game_widgets.dart';
@@ -69,8 +70,8 @@ class EntertainmentHome extends StatelessWidget {
                                   maxWidth: 60,
                                   minHeight: 60,
                                   maxHeight: 60,
-                                  child: Image.asset(
-                                      'assets/entertainment/party-confetti.webp',
+                                  child: const PartyDecoration(
+                                      PartyDecorationKind.confetti,
                                       width: 60,
                                       height: 60)))),
                     ]),
@@ -203,8 +204,8 @@ class EntertainmentHome extends StatelessWidget {
                                       border: Border.all(
                                           color: const Color(0xFFF1E4EB))),
                                   child: Row(children: [
-                                    Image.asset(
-                                        'assets/entertainment/resume-cards.webp',
+                                    const PartyDecoration(
+                                        PartyDecorationKind.resume,
                                         width: 44,
                                         height: 44),
                                     const SizedBox(width: 11),
@@ -311,11 +312,9 @@ class _Activity extends StatelessWidget {
                                         .13,
                                         1
                                       ]).createShader(rect),
-                              child: Image.asset(
-                                  truth
-                                      ? 'assets/entertainment/truth-card-art.webp'
-                                      : 'assets/entertainment/wolf-card-art.webp',
-                                  fit: BoxFit.fill)))),
+                              child: PartyDecoration(truth
+                                  ? PartyDecorationKind.truth
+                                  : PartyDecorationKind.wolf)))),
                   Positioned.fill(
                       child: Padding(
                           padding: const EdgeInsets.fromLTRB(20, 17, 12, 12),
