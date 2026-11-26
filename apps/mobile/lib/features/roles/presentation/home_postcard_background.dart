@@ -148,3 +148,16 @@ class HeroPortraitBottomClipper extends CustomClipper<Path> {
   @override
   bool shouldReclip(covariant HeroPortraitBottomClipper oldClipper) => false;
 }
+
+/// Clips strictly to the exact organic cloud silhouette of [HomePostcardBackground],
+/// so opaque user-uploaded photos melt panoramically into the right side of the
+/// cloud card without hard top edges or protruding corners.
+class HomePostcardCloudClipper extends CustomClipper<Path> {
+  const HomePostcardCloudClipper();
+
+  @override
+  Path getClip(Size size) => HomePostcardBackground.organicPath(size);
+
+  @override
+  bool shouldReclip(covariant HomePostcardCloudClipper oldClipper) => false;
+}

@@ -514,13 +514,11 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
               ),
             ),
           ),
-          // Right portrait: Native pop-out for all transparent cutouts (official, community & custom PNG/WebP);
-          // seamless soft-feathered blend for opaque uploaded photos (zero glaring white frame).
-          Positioned(
-            top: 0,
-            right: 0,
-            bottom: 0,
-            width: portraitAreaWidth,
+          // Right portrait:
+          // - Transparent cutouts (official, community & custom transparent PNG/WebP): pop-out standee.
+          // - Opaque user-uploaded photos: panoramic right-side cloud melt clipped strictly to the
+          //   exact organic cloud path, with a silky horizontal fade starting safely past the left text.
+          Positioned.fill(
             child: ListenableBuilder(
               listenable: RoleAvatarStore.images,
               builder: (context, _) {
@@ -530,102 +528,121 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
                     RoleAvatarStore.assets[role.name] ??
                         assistantAvatarAsset(role.name),
                   );
-                  return Semantics(
-                    button: true,
-                    label: '查看$name的资料',
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onTap: () => _open(widget.onDetail, role),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.bottomRight,
-                        children: [
-                          Positioned(
-                            right: 8,
-                            top: math.max(2, popOut - 18),
-                            child: const WarmSparksDecoration(),
+                  return Align(
+                    alignment: Alignment.bottomRight,
+                    child: SizedBox(
+                      width: portraitAreaWidth,
+                      height: constraints.maxHeight,
+                      child: Semantics(
+                        button: true,
+                        label: '查看$name的资料',
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onTap: () => _open(widget.onDetail, role),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.bottomRight,
+                            children: [
+                              Positioned(
+                                right: 8,
+                                top: math.max(2, popOut - 18),
+                                child: const WarmSparksDecoration(),
+                              ),
+                              ClipPath(
+                                clipper: const HeroPortraitBottomClipper(),
+                                child: SizedBox(
+                                  width: portraitAreaWidth,
+                                  height: constraints.maxHeight,
+                                  child: uploaded != null
+                                      ? Image.memory(
+                                          uploaded,
+                                          gaplessPlayback: true,
+                                          fit: BoxFit.contain,
+                                          alignment: Alignment.bottomRight,
+                                          cacheWidth: 640,
+                                        )
+                                      : Image.asset(
+                                          asset,
+                                          fit: BoxFit.contain,
+                                          alignment: Alignment.bottomRight,
+                                          cacheWidth: 640,
+                                          errorBuilder: (_, __, ___) =>
+                                              AssistantAvatar(
+                                            role: role.name,
+                                            size: photoSize,
+                                            cornerRadius: 20,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ],
                           ),
-                          ClipPath(
-                            clipper: const HeroPortraitBottomClipper(),
-                            child: SizedBox(
-                              width: portraitAreaWidth,
-                              height: constraints.maxHeight,
-                              child: uploaded != null
-                                  ? Image.memory(
-                                      uploaded,
-                                      gaplessPlayback: true,
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomRight,
-                                      cacheWidth: 640,
-                                    )
-                                  : Image.asset(
-                                      asset,
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomRight,
-                                      cacheWidth: 640,
-                                      errorBuilder: (_, __, ___) =>
-                                          AssistantAvatar(
-                                        role: role.name,
-                                        size: photoSize,
-                                        cornerRadius: 20,
-                                      ),
-                                    ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   );
                 }
-                // Truly opaque user photo: borderless soft-feathered blend melting into the cloud
-                return Semantics(
-                  button: true,
-                  label: '查看$name的资料',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onTap: () => _open(widget.onDetail, role),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      alignment: Alignment.bottomRight,
-                      children: [
-                        Positioned(
-                          right: 8,
-                          top: math.max(4, popOut - 14),
-                          child: const WarmSparksDecoration(),
-                        ),
-                        Positioned(
-                          top: popOut,
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: ClipPath(
-                            clipper: const HeroPortraitBottomClipper(),
-                            child: ShaderMask(
-                              blendMode: BlendMode.dstIn,
-                              shaderCallback: (rect) => const RadialGradient(
-                                center: Alignment(0.18, 0.0),
-                                radius: 0.92,
-                                colors: [
-                                  Colors.white,
-                                  Colors.white,
-                                  Color(0xB8FFFFFF),
-                                  Colors.transparent,
-                                ],
-                                stops: [0.0, 0.56, 0.78, 1.0],
-                              ).createShader(rect),
-                              child: Image.memory(
-                                uploaded,
-                                gaplessPlayback: true,
-                                fit: BoxFit.cover,
-                                alignment: const Alignment(0, -0.25),
-                                cacheWidth: 512,
+                // Opaque user photo: panoramic blend clipped to exact cloud silhouette;
+                // image sits in the right 55% and remains 100% transparent until past the left text zone.
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      top: popOut,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: ClipPath(
+                        clipper: const HomePostcardCloudClipper(),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FractionallySizedBox(
+                            widthFactor: 0.55,
+                            heightFactor: 1.0,
+                            child: Semantics(
+                              button: true,
+                              label: '查看$name的资料',
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _open(widget.onDetail, role),
+                                child: ShaderMask(
+                                  blendMode: BlendMode.dstIn,
+                                  shaderCallback: (rect) =>
+                                      const LinearGradient(
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                    colors: [
+                                      Colors.transparent,
+                                      Colors.transparent,
+                                      Color(0x52FFFFFF),
+                                      Color(0xD8FFFFFF),
+                                      Colors.white,
+                                      Colors.white,
+                                    ],
+                                    stops: [0.0, 0.08, 0.24, 0.42, 0.58, 1.0],
+                                  ).createShader(rect),
+                                  child: Image.memory(
+                                    uploaded,
+                                    gaplessPlayback: true,
+                                    fit: BoxFit.cover,
+                                    alignment: const Alignment(0.0, -0.18),
+                                    cacheWidth: 640,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                    Positioned(
+                      right: 8,
+                      top: math.max(4, popOut - 10),
+                      child: const IgnorePointer(
+                        child: WarmSparksDecoration(),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
