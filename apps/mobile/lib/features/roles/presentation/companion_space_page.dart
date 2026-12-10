@@ -117,9 +117,11 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
   Future<void> _prepareHomeImages() async {
     ImageProvider portrait(String name) {
       final bytes = RoleAvatarStore.images.value[name];
-      if (bytes != null) return MemoryImage(bytes);
+      if (bytes != null) {
+        return ResizeImage.resizeIfNeeded(640, null, MemoryImage(bytes));
+      }
       return ResizeImage.resizeIfNeeded(
-          512,
+          640,
           null,
           AssetImage(squareAvatarAsset(
               RoleAvatarStore.assets[name] ?? assistantAvatarAsset(name))));
@@ -131,6 +133,7 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
         ...group.activeMembers.map((m) => m.roleName),
     };
     final jobs = <Future<void>>[
+      AssistantAvatar.precacheAvatars(context, names),
       for (final name in names)
         precacheImage(portrait(name), context, onError: (_, __) {}),
     ];
@@ -171,7 +174,8 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
                           ),
                         ),
                         title: Text(role.displayName,
-                            style: const TextStyle(fontWeight: FontWeight.w600)),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Text(role.cardDescription,
                             maxLines: 1, overflow: TextOverflow.ellipsis),
                         onTap: () {
@@ -218,8 +222,8 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: compact ? 82 : 96),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                    compact ? 4 : 4, compact ? 10 : 10, compact ? 7 : 9, compact ? 10 : 10),
+                padding: EdgeInsets.fromLTRB(compact ? 4 : 4, compact ? 10 : 10,
+                    compact ? 7 : 9, compact ? 10 : 10),
                 child: Row(
                   children: [
                     illustration,
@@ -384,8 +388,7 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
           ),
         ),
         name: g.name,
-        preview:
-            '${g.senderNameFor(g.lastMessage!)}：${g.lastMessage!.content}',
+        preview: '${g.senderNameFor(g.lastMessage!)}：${g.lastMessage!.content}',
         unread: g.unread,
         group: true,
         onTap: () => widget.onOpenGroup(g),
@@ -447,202 +450,204 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
       child: ColoredBox(
         color: HomePalette.canvas,
         child: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: HomePalette.accent,
-          onRefresh: refresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
-            children: [
-              if (widget.showHeader)
-                HomeGreeting(
-                  nickname: widget.nickname,
-                  onCreateRole: widget.onCreateRole,
-                ),
-              if (roles == null && !_failed)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(
-                    child: CircularProgressIndicator(color: HomePalette.accent),
+          bottom: false,
+          child: RefreshIndicator(
+            color: HomePalette.accent,
+            onRefresh: refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
+              children: [
+                if (widget.showHeader)
+                  HomeGreeting(
+                    nickname: widget.nickname,
+                    onCreateRole: widget.onCreateRole,
                   ),
-                )
-              else if (roles == null)
-                TextButton(onPressed: refresh, child: const Text('加载失败，点击重试'))
-              else if (roles.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: HomePalette.action,
-                      foregroundColor: Colors.white,
-                      shape: const StadiumBorder(),
+                if (roles == null && !_failed)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40),
+                    child: Center(
+                      child:
+                          CircularProgressIndicator(color: HomePalette.accent),
                     ),
-                    onPressed: widget.onCreateRole,
-                    child: const Text('创建自己的第一位搭子'),
-                  ),
-                )
-              else
-                HomeCompanionCarousel(
-                  key: ValueKey(
-                    (widget.userId, roles.map((r) => r.id).join('|')),
-                  ),
-                  roles: roles,
-                  active: widget.active,
-                  headline: widget.showHeader ? '今天，想和谁一起？' : null,
-                  onChat: widget.onChat,
-                  onDetail: widget.onDetail,
-                  onAll: _allPartners,
-                ),
-              const SizedBox(height: 11),
-              LayoutBuilder(builder: (context, constraints) {
-                final compact = constraints.maxWidth < 330 ||
-                    MediaQuery.textScalerOf(context).scale(14) > 17.5;
-                final iconSize = compact ? 50.0 : 72.0;
-                return IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _editorialFeatureCard(
-                        illustration: ClayGamepadIllustration(size: iconSize),
-                        title: '搭子小聚',
-                        subtitle: '组队 · 派对',
-                        startColor: HomePalette.partyStart,
-                        endColor: HomePalette.partyEnd,
-                        badgeColor: HomePalette.accent,
-                        onTap: widget.onEntertainment ?? widget.onAllGroups,
-                        compact: compact,
+                  )
+                else if (roles == null)
+                  TextButton(onPressed: refresh, child: const Text('加载失败，点击重试'))
+                else if (roles.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: HomePalette.action,
+                        foregroundColor: Colors.white,
+                        shape: const StadiumBorder(),
                       ),
-                      const SizedBox(width: 10),
-                      _editorialFeatureCard(
-                        illustration: ClayLightbulbIllustration(size: iconSize),
-                        title: '社区灵感',
-                        subtitle: '热门 · 搭子',
-                        startColor: HomePalette.communityStart,
-                        endColor: HomePalette.communityEnd,
-                        badgeColor: const Color(0xFFE78946),
-                        onTap: widget.onCommunity,
-                        compact: compact,
-                      ),
-                    ],
+                      onPressed: widget.onCreateRole,
+                      child: const Text('创建自己的第一位搭子'),
+                    ),
+                  )
+                else
+                  HomeCompanionCarousel(
+                    key: ValueKey(
+                      (widget.userId, roles.map((r) => r.id).join('|')),
+                    ),
+                    roles: roles,
+                    active: widget.active,
+                    headline: widget.showHeader ? '今天，想和谁一起？' : null,
+                    onChat: widget.onChat,
+                    onDetail: widget.onDetail,
+                    onAll: _allPartners,
                   ),
-                );
-              }),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Material(
-                    color: HomePalette.pillIdle,
-                    borderRadius: BorderRadius.circular(999),
-                    child: InkWell(
-                      onTap: widget.onCommunity,
+                const SizedBox(height: 11),
+                LayoutBuilder(builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 330 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 17.5;
+                  final iconSize = compact ? 50.0 : 72.0;
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _editorialFeatureCard(
+                          illustration: ClayGamepadIllustration(size: iconSize),
+                          title: '搭子小聚',
+                          subtitle: '组队 · 派对',
+                          startColor: HomePalette.partyStart,
+                          endColor: HomePalette.partyEnd,
+                          badgeColor: HomePalette.accent,
+                          onTap: widget.onEntertainment ?? widget.onAllGroups,
+                          compact: compact,
+                        ),
+                        const SizedBox(width: 10),
+                        _editorialFeatureCard(
+                          illustration:
+                              ClayLightbulbIllustration(size: iconSize),
+                          title: '社区灵感',
+                          subtitle: '热门 · 搭子',
+                          startColor: HomePalette.communityStart,
+                          endColor: HomePalette.communityEnd,
+                          badgeColor: const Color(0xFFE78946),
+                          onTap: widget.onCommunity,
+                          compact: compact,
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Material(
+                      color: HomePalette.pillIdle,
                       borderRadius: BorderRadius.circular(999),
-                      child: const Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.explore_outlined,
-                              size: 15,
-                              color: HomePalette.ink,
-                            ),
-                            SizedBox(width: 5),
-                            Text(
-                              '社区推荐',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
+                      child: InkWell(
+                        onTap: widget.onCommunity,
+                        borderRadius: BorderRadius.circular(999),
+                        child: const Padding(
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.explore_outlined,
+                                size: 15,
                                 color: HomePalette.ink,
                               ),
-                            ),
-                            SizedBox(width: 3),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 15,
-                              color: HomePalette.muted,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: _allPartners,
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(44, 28),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      foregroundColor: HomePalette.muted,
-                    ),
-                    child: const Text(
-                      '全部 ›',
-                      style:
-                          TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: HomePalette.recentSurface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: HomePalette.entryBorder.withValues(alpha: .75),
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0660412E),
-                      blurRadius: 14,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InkWell(
-                      onTap: widget.onMessages,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '最近聊天',
-                                style: BingoTypography.sectionTitle.copyWith(
-                                  fontSize: 17.5,
-                                  fontWeight: FontWeight.w800,
+                              SizedBox(width: 5),
+                              Text(
+                                '社区推荐',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
                                   color: HomePalette.ink,
                                 ),
                               ),
-                            ),
-                          ],
+                              SizedBox(width: 3),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 15,
+                                color: HomePalette.muted,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                    if (recent.isNotEmpty)
-                      ...recent
-                    else if (roles != null)
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 8, 16, 18),
-                        child: Text(
-                          '最近的对话会显示在这里',
-                          style: BingoTypography.caption,
-                        ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _allPartners,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(44, 28),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        foregroundColor: HomePalette.muted,
                       ),
+                      child: const Text(
+                        '全部 ›',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: HomePalette.recentSurface,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: HomePalette.entryBorder.withValues(alpha: .75),
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0660412E),
+                        blurRadius: 14,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      InkWell(
+                        onTap: widget.onMessages,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '最近聊天',
+                                  style: BingoTypography.sectionTitle.copyWith(
+                                    fontSize: 17.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: HomePalette.ink,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (recent.isNotEmpty)
+                        ...recent
+                      else if (roles != null)
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(16, 8, 16, 18),
+                          child: Text(
+                            '最近的对话会显示在这里',
+                            style: BingoTypography.caption,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 }

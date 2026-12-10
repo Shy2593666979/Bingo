@@ -10,14 +10,17 @@
 decision_model:
   enabled: true
   endpoint: https://你的业务空间域名/compatible-mode/v1/systemone
-  model: decision-model-preview
+  model: decision-model
   timeout_seconds: 3
 ```
 
 域名及 API Key 必须对应实际开通的业务空间和地域。此处不自动复用通用模型密钥。
 示例配置默认关闭，以免没有凭据时影响现有服务。开启后配置不完整会在启动时报错。
 
-每次只提交一个 `choice` 问题，选项为当前有效成员 ID、`wait`、`finish`。
+有效用户问候、提问和主动分享的首次回应，只允许从有效成员中选一位，不能选择
+`wait`、`finish` 或 `pause`；明确暂停仍由用户参与意图分类先行处理。
+首位说完后，再由决策模型判断继续、等待或结束，不强制全员轮流。
+一般选人问题的选项为当前有效成员 ID、`wait`、`finish`。
 用户刚参与时额外允许 `pause`，由同一次决策判断是否明确要求暂停。
 明确要求回应的成员尚未答复时，从未回应的目标中选择；用户明确暂停优先。
 结果必须属于提交的选项，置信度不作为未经校准的拒答阈值。

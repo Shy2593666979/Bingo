@@ -242,6 +242,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   .copyWith(primary: skin.accent, primaryContainer: skin.user)),
           child: Scaffold(
             resizeToAvoidBottomInset: false,
+            backgroundColor: BingoPalette.chatCanvas,
             body: ChatWallpaper(
               value: appearance,
               child: SafeArea(
@@ -533,11 +534,19 @@ class _MessageTimeDivider extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 14, 0, 9),
       child: Center(
-          child: Text(_format(value),
-              style: const TextStyle(
-                  color: ChatScene.muted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w400))),
+          child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: BingoPalette.chatTimePill.withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  child: Text(_format(value),
+                      style: const TextStyle(
+                          color: ChatScene.muted,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w400))))),
     );
   }
 
@@ -577,8 +586,13 @@ class _ChatHeader extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final height = (scaler.scale(16) * 1.2 + scaler.scale(12) * 1.2 + 12)
         .clamp(56.0, double.infinity);
-    return ColoredBox(
-        color: Colors.white,
+    return DecoratedBox(
+        decoration: const BoxDecoration(
+          color: BingoPalette.chatCanvas,
+          border: Border(
+            bottom: BorderSide(color: BingoPalette.line, width: 0.7),
+          ),
+        ),
         child: SizedBox(
             height: height,
             child: Stack(alignment: Alignment.center, children: [
@@ -590,7 +604,7 @@ class _ChatHeader extends StatelessWidget {
                       onPressed: onBack ?? () => Navigator.maybePop(context),
                       tooltip: '返回角色',
                       icon: const Icon(Icons.arrow_back,
-                          size: 21, color: Color(0xFF222222)))),
+                          size: 21, color: BingoPalette.ink))),
               Positioned(
                   left: 64,
                   right: 64,
@@ -612,7 +626,7 @@ class _ChatHeader extends StatelessWidget {
                                     height: 1.2,
                                     fontWeight: FontWeight.w600,
                                     letterSpacing: 0,
-                                    color: Color(0xFF222222))),
+                                    color: BingoPalette.ink)),
                             const SizedBox(height: 3),
                             Text(status,
                                 maxLines: 1,
@@ -634,7 +648,7 @@ class _ChatHeader extends StatelessWidget {
                       onPressed: onInfo,
                       tooltip: '聊天信息',
                       icon: const Icon(Icons.menu,
-                          size: 23, color: Color(0xFF222222)))),
+                          size: 23, color: BingoPalette.ink))),
             ])));
   }
 }
@@ -656,14 +670,14 @@ class _RecommendationRows extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: const Color(0xFFD8D6DB)),
+            color: BingoPalette.assistantBubble,
+            border: Border.all(color: BingoPalette.accentBorder),
             borderRadius: BorderRadius.circular(6),
           ),
           child: const Text('为您推荐',
               style: TextStyle(
                   fontSize: 11,
-                  color: Color(0xFF666068),
+                  color: BingoPalette.muted,
                   fontWeight: FontWeight.w600)),
         ),
         const SizedBox(height: 6),
@@ -674,10 +688,10 @@ class _RecommendationRows extends StatelessWidget {
                 Padding(
                     padding: const EdgeInsets.only(right: 7),
                     child: Material(
-                        color: Colors.white,
+                        color: BingoPalette.assistantBubble,
                         shape: const RoundedRectangleBorder(
                             borderRadius: _questionRadius,
-                            side: BorderSide(color: Color(0xFFEFEFF1))),
+                            side: BorderSide(color: BingoPalette.line)),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
                             onTap: () => onSelected(item),
@@ -689,7 +703,7 @@ class _RecommendationRows extends StatelessWidget {
                                     maxLines: 1,
                                     style: const TextStyle(
                                         fontSize: 12,
-                                        color: Color(0xFF211F23))),
+                                        color: BingoPalette.ink)),
                               ),
                             ),
                           ),

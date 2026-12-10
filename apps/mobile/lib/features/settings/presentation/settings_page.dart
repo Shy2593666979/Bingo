@@ -4,13 +4,26 @@ import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:bingo/core/design/reference_design.dart';
 import 'dart:async';
 
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:bingo/core/theme/home_palette.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:bingo/features/auth/presentation/password_recovery_page.dart';
 import 'package:bingo/features/auth/presentation/user_agreement_page.dart';
 import 'package:bingo/features/settings/presentation/account_deletion_page.dart';
+
+AppBar _settingsAppBar(String title, {Widget? leading}) => AppBar(
+      title: Text(title),
+      centerTitle: true,
+      leading: leading,
+      backgroundColor: HomePalette.canvas,
+      foregroundColor: HomePalette.ink,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: const TextStyle(
+          fontSize: 18, fontWeight: FontWeight.w600, color: HomePalette.ink),
+    );
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -90,8 +103,8 @@ class _SettingsPageState extends State<SettingsPage> {
   void _details(String title, List<Widget> rows) =>
       Navigator.of(context).push<void>(MaterialPageRoute(
           builder: (_) => Scaffold(
-              backgroundColor: Colors.white,
-              appBar: AppBar(title: Text(title), centerTitle: true),
+              backgroundColor: HomePalette.canvas,
+              appBar: _settingsAppBar(title),
               body: ListView(
                   padding: const EdgeInsets.all(20),
                   children: [_SettingsCard(children: rows)]))));
@@ -132,8 +145,8 @@ class _SettingsPageState extends State<SettingsPage> {
   void _privacy() => Navigator.of(context).push<void>(MaterialPageRoute(
       builder: (_) => StatefulBuilder(
           builder: (context, update) => Scaffold(
-              backgroundColor: Colors.white,
-              appBar: AppBar(title: const Text('隐私设置'), centerTitle: true),
+              backgroundColor: HomePalette.canvas,
+              appBar: _settingsAppBar('隐私设置'),
               body: ListView(padding: const EdgeInsets.all(20), children: [
                 _SettingsCard(children: [
                   _SettingsRow(
@@ -142,7 +155,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle: '在通话中显示双方的实时字幕',
                       trailing: Switch.adaptive(
                           value: _callCaptionsEnabled,
-                          activeTrackColor: BingoPalette.primary,
+                          activeTrackColor: HomePalette.accent,
                           activeThumbColor: Colors.white,
                           onChanged: (v) async {
                             await _setCallCaptionsEnabled(v);
@@ -164,20 +177,18 @@ class _SettingsPageState extends State<SettingsPage> {
           subtitle: subtitle,
           onTap: onTap,
           trailing: const Icon(Icons.chevron_right_rounded,
-              color: BingoPalette.muted));
+              color: HomePalette.muted));
   @override
   Widget build(BuildContext context) => Scaffold(
-      backgroundColor: BingoPalette.ice,
-      appBar: AppBar(
-          title: const Text('设置'),
-          centerTitle: true,
+      backgroundColor: HomePalette.canvas,
+      appBar: _settingsAppBar('设置',
           leading: IconButton(
               tooltip: '返回',
               onPressed:
                   widget.onBack ?? () => Navigator.of(context).maybePop(),
               icon: const Icon(Icons.chevron_left_rounded, size: 28))),
       body: ColoredBox(
-          color: BingoPalette.ice,
+          color: HomePalette.canvas,
           child: SafeArea(
               top: false,
               child: ListView(
@@ -222,7 +233,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 const _SettingsRow(
                                     icon: Icons.info_outline_rounded,
                                     title: 'Bingo',
-                                    subtitle: '版本 0.1.0'),
+                                    subtitle: '版本 1.0'),
                                 _SettingsRow(
                                     icon: Icons.check_circle_outline_rounded,
                                     title: '连接状态',
@@ -257,15 +268,15 @@ class _SettingsPageState extends State<SettingsPage> {
                           title: const Text('退出登录',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                  color: BingoPalette.rose,
+                                  color: HomePalette.accentDeep,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600)))
                     ]),
                     const SizedBox(height: 18),
                     const Center(
-                        child: Text('Bingo 版本 0.1.0',
+                        child: Text('Bingo 版本 1.0',
                             style: TextStyle(
-                                fontSize: 10, color: BingoPalette.muted)))
+                                fontSize: 11, color: HomePalette.muted)))
                   ]))));
 }
 
@@ -278,8 +289,8 @@ class _StoragePage extends StatefulWidget {
 class _StoragePageState extends State<_StoragePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
-      backgroundColor: BingoPalette.ice,
-      appBar: AppBar(title: const Text('数据与存储'), centerTitle: true),
+      backgroundColor: HomePalette.canvas,
+      appBar: _settingsAppBar('数据与存储'),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         const ReferenceSurface(
             child:
@@ -287,12 +298,12 @@ class _StoragePageState extends State<_StoragePage> {
           Text('云端数据', style: TextStyle(fontWeight: FontWeight.w600)),
           SizedBox(height: 9),
           Text('聊天记录、社区分享和上传的表情保存在服务器。',
-              style: TextStyle(color: BingoPalette.muted, height: 1.7)),
+              style: TextStyle(color: HomePalette.heroSubInk, height: 1.7)),
           SizedBox(height: 20),
           Text('本机数据', style: TextStyle(fontWeight: FontWeight.w600)),
           SizedBox(height: 9),
           Text('聊天外观设置、照片背景和图片缓存保存在当前设备。',
-              style: TextStyle(color: BingoPalette.muted, height: 1.7))
+              style: TextStyle(color: HomePalette.heroSubInk, height: 1.7))
         ])),
         const SizedBox(height: 14),
         ReferenceSurface(
@@ -301,6 +312,9 @@ class _StoragePageState extends State<_StoragePage> {
               '图片内存缓存：${(PaintingBinding.instance.imageCache.currentSizeBytes / 1024 / 1024).toStringAsFixed(1)} MB'),
           const SizedBox(height: 12),
           OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: HomePalette.accentDeep,
+                  side: const BorderSide(color: HomePalette.pillBorder)),
               onPressed: () {
                 PaintingBinding.instance.imageCache.clear();
                 setState(() {});
@@ -309,7 +323,7 @@ class _StoragePageState extends State<_StoragePage> {
               child: const Text('清理图片内存缓存')),
           const SizedBox(height: 9),
           const Text('聊天记录、背景照片和表情不会被删除。',
-              style: TextStyle(fontSize: 11, color: BingoPalette.muted))
+              style: TextStyle(fontSize: 11, color: HomePalette.muted))
         ]))
       ]));
 }
@@ -324,9 +338,9 @@ class _SectionLabel extends StatelessWidget {
         child: Text(
           text,
           style: const TextStyle(
-            color: BingoPalette.muted,
-            fontWeight: FontWeight.w400,
-            fontSize: 15,
+            color: HomePalette.muted,
+            fontWeight: FontWeight.w500,
+            fontSize: 13,
           ),
         ),
       );
@@ -338,10 +352,11 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFFFAFAFA),
+        color: HomePalette.recentSurface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: HomePalette.entryBorder),
         ),
         child: Column(children: children),
       );
@@ -355,7 +370,7 @@ class _SettingsDivider extends StatelessWidget {
         height: 1,
         indent: 58,
         endIndent: 20,
-        color: BingoPalette.line,
+        color: HomePalette.divider,
       );
 }
 
@@ -380,12 +395,12 @@ class _SettingsRow extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
         minLeadingWidth: 24,
         horizontalTitleGap: 14,
-        leading: Icon(icon, color: BingoPalette.ink, size: 21),
+        leading: Icon(icon, color: HomePalette.heroSubInk, size: 21),
         title: Text(
           title,
           style: TextStyle(
-            color: BingoPalette.ink,
-            fontWeight: FontWeight.w400,
+            color: HomePalette.ink,
+            fontWeight: FontWeight.w500,
             fontSize: 15,
           ),
         ),
@@ -395,7 +410,7 @@ class _SettingsRow extends StatelessWidget {
                 subtitle!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: BingoPalette.muted, fontSize: 13),
+                style: const TextStyle(color: HomePalette.muted, fontSize: 13),
               ),
         trailing: trailing,
       );

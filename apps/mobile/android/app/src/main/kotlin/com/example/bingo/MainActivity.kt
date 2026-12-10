@@ -85,8 +85,15 @@ class MainActivity : FlutterActivity() {
     private var locationMapOpen = false
     private var baseStatusBarColor = Color.parseColor("#F5EDE3")
     private var chatChromeOpen = false
+    // The live homepage loads behind the white launch cover. Its chrome must
+    // not become visible until Flutter has finished removing that cover.
+    private var startupChromeOpen = true
     private val pageStatusBarColor: Int
-        get() = if (chatChromeOpen) Color.WHITE else baseStatusBarColor
+        get() = when {
+            startupChromeOpen -> Color.WHITE
+            chatChromeOpen -> Color.parseColor("#F7F1E8")
+            else -> baseStatusBarColor
+        }
     private var incomingCallPlayer: MediaPlayer? = null
     private var previewAudioPlayer: MediaPlayer? = null
     private var previewAudioResult: MethodChannel.Result? = null
@@ -339,6 +346,11 @@ class MainActivity : FlutterActivity() {
                     }.fold({ result.success(null) }, { result.error("settings_unavailable", "无法打开通知设置", null) })
                     "setChatChrome" -> {
                         chatChromeOpen = call.argument<Boolean>("enabled") == true
+                        updatePageChromeColors()
+                        result.success(null)
+                    }
+                    "setStartupChrome" -> {
+                        startupChromeOpen = call.argument<Boolean>("enabled") == true
                         updatePageChromeColors()
                         result.success(null)
                     }

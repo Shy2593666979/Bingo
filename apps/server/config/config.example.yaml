@@ -3,7 +3,7 @@ decision_model:
   enabled: false
   endpoint: "" # https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone
   api_key: "" # 推荐环境变量 BINGO_DECISION_API_KEY
-  model: decision-model-preview
+  model: decision-model
   timeout_seconds: 3
 
 group_call:

@@ -29,6 +29,7 @@ class MessagesPage extends StatefulWidget {
       this.onCommunity,
       this.onGroupInfo,
       this.onUnreadChanged,
+      this.onReady,
       this.showCreateAction = true,
       super.key});
   final RoleGateway gateway;
@@ -38,6 +39,7 @@ class MessagesPage extends StatefulWidget {
   final Future<void> Function(ChatGroup)? onGroupInfo;
   final ValueChanged<int>? onUnreadChanged;
   final VoidCallback onCreate, onPartners;
+  final VoidCallback? onReady;
   final VoidCallback? onCreateRole, onCommunity;
   final bool showCreateAction;
   @override
@@ -45,6 +47,7 @@ class MessagesPage extends StatefulWidget {
 }
 
 class MessagesPageState extends State<MessagesPage> {
+  bool _startupReported = false;
   List<RoleOption> _roles = [];
   List<ChatGroup> _groups = [];
   bool _showSearch = false;
@@ -159,6 +162,17 @@ class MessagesPageState extends State<MessagesPage> {
       if (mounted && version == _loadVersion) setState(() => _failed = true);
     } finally {
       if (mounted && version == _loadVersion) setState(() => _loading = false);
+      if (mounted && !_startupReported && widget.onReady != null) {
+        await AssistantAvatar.precacheAvatars(context, [
+          ..._roles.take(8).map((role) => role.name),
+          for (final group in _groups.take(4))
+            ...group.activeMembers.map((member) => member.roleName),
+        ]);
+        if (mounted && !_startupReported) {
+          _startupReported = true;
+          widget.onReady?.call();
+        }
+      }
     }
   }
 
@@ -462,8 +476,8 @@ class MessagesPageState extends State<MessagesPage> {
                             enabledBorder: OutlineInputBorder(
                                 borderRadius:
                                     BorderRadius.all(Radius.circular(24)),
-                                borderSide: BorderSide(
-                                    color: BingoPalette.line)),
+                                borderSide:
+                                    BorderSide(color: BingoPalette.line)),
                             hintText: '搜索搭子或聊天记录',
                             prefixIconConstraints:
                                 BoxConstraints(minWidth: 40, minHeight: 40),

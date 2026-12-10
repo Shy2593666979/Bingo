@@ -167,7 +167,7 @@ class DecisionModelSettings(BaseModel):
     enabled: bool = False
     endpoint: str = ""
     api_key: str = Field(default="", repr=False)
-    model: str = "decision-model-preview"
+    model: str = "decision-model"
     timeout_seconds: float = Field(default=3, gt=0, le=30)
 
     @field_validator("api_key", mode="before")

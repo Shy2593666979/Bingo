@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:bingo/core/widgets/startup_brand_scene.dart';
 
 /// Keeps the live, loading homepage mounted underneath the branded cover.
@@ -12,6 +15,35 @@ class StartupReveal extends StatefulWidget {
 class _StartupRevealState extends State<StartupReveal> {
   bool _ready = false, _removed = false;
   bool _dataReady = false, _introReady = false;
+  bool _chromeReleased = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_setStartupChrome(true));
+  }
+
+  Future<void> _setStartupChrome(bool enabled) async {
+    try {
+      await const MethodChannel('bingo/device_tools')
+          .invokeMethod<void>('setStartupChrome', {'enabled': enabled});
+    } on PlatformException catch (_) {
+      // Older installations do not expose native launch chrome.
+    } on MissingPluginException catch (_) {}
+  }
+
+  void _releaseChrome() {
+    if (_chromeReleased) return;
+    _chromeReleased = true;
+    unawaited(_setStartupChrome(false));
+  }
+
+  @override
+  void dispose() {
+    _releaseChrome();
+    super.dispose();
+  }
+
   void _onReady() {
     _dataReady = true;
     _revealWhenReady();
@@ -44,7 +76,10 @@ class _StartupRevealState extends State<StartupReveal> {
             duration: Duration(milliseconds: reduceMotion ? 0 : 500),
             curve: Curves.easeOutCubic,
             onEnd: () {
-              if (_ready && mounted) setState(() => _removed = true);
+              if (_ready && mounted) {
+                setState(() => _removed = true);
+                _releaseChrome();
+              }
             },
             child: StartupBrandScene(onIntroComplete: _onIntroComplete),
           ),

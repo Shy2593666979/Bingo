@@ -20,6 +20,81 @@ def client(handler):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "text,attachment",
+    [
+        ("哈喽", None),
+        ("hello", None),
+        ("你们怎么看？", None),
+        ("[位置] 图书馆", {"type": "location"}),
+        ("", {"type": "image"}),
+    ],
+)
+async def test_valid_first_contribution_selects_one_then_allows_finish(text, attachment):
+    calls = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        questions = body["questions"]
+        options = questions["next_turn"]["criteria"]
+        calls.append(body)
+        if len(calls) == 1:
+            assert set(options) == {"a", "b"}
+            assert "continuation" not in questions
+            assert body["state"]["latest_user"]["attachment"] == attachment
+            answers = {"next_turn": {"choice": "b"}}
+        else:
+            assert "finish" in options
+            assert "continuation" in questions
+            answers = {"next_turn": {"choice": "finish"}, "continuation": {"choice": "finish"}}
+        return httpx.Response(200, json={"answers": answers})
+
+    decision = client(handler)
+    state = {
+        "channel": "group_text",
+        "participation_intent": "casual",
+        "user_pending": True,
+        "replies_since_user": 0,
+        "latest_user": {"text": text, "attachment": attachment},
+    }
+    try:
+        assert await decision.choose(state, {"a": "甲", "b": "乙"}) == "b"
+        assert (
+            await decision.choose(
+                {**state, "user_pending": False, "replies_since_user": 1}, {"a": "甲", "b": "乙"}
+            )
+            == "finish"
+        )
+    finally:
+        await decision.aclose()
+
+
+@pytest.mark.asyncio
+async def test_explicit_pause_still_allows_no_reply():
+    def handler(request):
+        assert "pause" in json.loads(request.content)["questions"]["next_turn"]["criteria"]
+        return httpx.Response(200, json={"answers": {"next_turn": {"choice": "pause"}}})
+
+    decision = client(handler)
+    try:
+        assert (
+            await decision.choose(
+                {
+                    "channel": "group_text",
+                    "user_pending": True,
+                    "participation_intent": "pause",
+                    "replies_since_user": 0,
+                    "latest_user": {"text": "停一下"},
+                },
+                {"a": "甲"},
+            )
+            == "pause"
+        )
+    finally:
+        await decision.aclose()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("continuation,expected", [("finish", "finish"), ("continue", "role-a")])
 async def test_text_continuation_is_separate_from_speaker_in_one_request(continuation, expected):
     requests = []
@@ -108,7 +183,7 @@ async def test_typed_choice_is_one_request_not_chat_generation(choice):
     def handler(request):
         requests.append(request)
         body = json.loads(request.content)
-        assert body["model"] == "decision-model-preview"
+        assert body["model"] == "decision-model"
         assert "messages" not in body
         assert len(body["questions"]) == 1
         assert body["questions"]["next_turn"]["criteria"]["role-a"] == '{"name": "甲"}'

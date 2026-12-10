@@ -2,9 +2,53 @@ import 'package:bingo/core/widgets/startup_reveal.dart';
 import 'package:bingo/core/widgets/startup_brand_scene.dart';
 import 'package:bingo/core/design/bingo_wordmark.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('launch chrome stays white until the loaded page is uncovered',
+      (tester) async {
+    const channel = MethodChannel('bingo/device_tools');
+    final chromeStates = <bool>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+        (call) async {
+      if (call.method == 'setStartupChrome') {
+        chromeStates.add((call.arguments as Map)['enabled'] as bool);
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+    late VoidCallback ready;
+    await tester.pumpWidget(MaterialApp(home: StartupReveal(builder: (onReady) {
+      ready = onReady;
+      return const AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(statusBarColor: Color(0xFFF5EDE3)),
+        child: Scaffold(backgroundColor: Color(0xFFF5EDE3)),
+      );
+    })));
+    final sceneChrome = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+        find.descendant(
+            of: find.byType(StartupBrandScene),
+            matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>)));
+    expect(sceneChrome.value.statusBarColor, Colors.white);
+    expect(sceneChrome.value.systemNavigationBarColor, Colors.white);
+    expect(chromeStates, [true]);
+    ready();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 2700));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(chromeStates, [true]);
+    expect(find.byType(StartupBrandScene), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(chromeStates, [true, false]);
+    expect(find.byType(StartupBrandScene), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(chromeStates, [true, false]);
+  });
+
   testWidgets('logo stays centered and never moves as the tagline appears',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: StartupBrandScene()));

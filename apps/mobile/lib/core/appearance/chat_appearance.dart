@@ -392,11 +392,11 @@ class ChatSkin {
     ChatSkin(
         'mint',
         '默认气泡',
-        '白底浅绿 · 简洁日常',
+        '暖奶油 · 柔暖桃杏',
         BingoPalette.primary,
         BingoPalette.userBubble,
-        Colors.white,
-        BingoPalette.pageTop,
+        BingoPalette.assistantBubble,
+        BingoPalette.chatCanvas,
         Icons.spa_outlined),
     ChatSkin(
         'rabbit',
@@ -584,7 +584,7 @@ class ChatWallpaper extends StatelessWidget {
   Widget build(BuildContext context) {
     final skin = ChatSkin.find(value.background);
     if (value.background == 'mint') {
-      return ColoredBox(color: Colors.white, child: child);
+      return ColoredBox(color: BingoPalette.chatCanvas, child: child);
     }
     return DecoratedBox(
         decoration: BoxDecoration(

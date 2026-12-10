@@ -6,6 +6,7 @@ import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
 import 'package:bingo/features/entertainment/presentation/party_game_room_page.dart';
 import 'package:bingo/features/entertainment/presentation/game_setup_page.dart';
 import 'package:bingo/features/entertainment/presentation/party_home.dart';
+import 'package:bingo/features/entertainment/presentation/entertainment_art.dart';
 import 'package:bingo/features/group_chat/data/group_gateway.dart';
 import 'package:flutter/material.dart';
 
@@ -16,16 +17,31 @@ class EntertainmentPage extends StatefulWidget {
       required this.profile,
       required this.onCreate,
       required this.onCreateRole,
+      this.onReady,
       super.key});
   final RoleGateway roles;
   final GroupGateway groups;
   final UserProfile profile;
   final VoidCallback onCreate, onCreateRole;
+  final VoidCallback? onReady;
   @override
   State<EntertainmentPage> createState() => EntertainmentPageState();
 }
 
 class EntertainmentPageState extends State<EntertainmentPage> {
+  bool _startupReported = false;
+  DateTime? _lastRefresh;
+  Future<void>? _refreshTask;
+
+  Future<void> refreshIfStale() async {
+    if (_lastRefresh != null &&
+        DateTime.now().difference(_lastRefresh!) <
+            const Duration(seconds: 60)) {
+      return;
+    }
+    await refresh();
+  }
+
   List<GameCompanion> _people = [];
   List<ChatGroup> _groups = [];
   bool _loading = true, _failed = false, _groupsFailed = false;
@@ -41,7 +57,10 @@ class EntertainmentPageState extends State<EntertainmentPage> {
     refresh();
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh() =>
+      _refreshTask ??= _load().whenComplete(() => _refreshTask = null);
+
+  Future<void> _load() async {
     final generation = ++_generation;
     if (mounted) {
       setState(() {
@@ -79,12 +98,26 @@ class EntertainmentPageState extends State<EntertainmentPage> {
           .where((g) => !g.archived)
           .toList();
       _loading = false;
+      if (results.every((value) => value != null)) {
+        _lastRefresh = DateTime.now();
+      }
       if (results.length > 2 && results[2] is List<Map<String, dynamic>>) {
         final unfinished = (results[2] as List<Map<String, dynamic>>)
             .where((v) => v['phase'] != 'finished');
         _session = unfinished.firstOrNull;
       }
     });
+    if (!_startupReported && widget.onReady != null) {
+      await Future.wait(_people.take(4).map((person) => precacheImage(
+              EntertainmentPortrait.imageProviderFor(person, cacheWidth: 220),
+              context,
+              onError: (_, __) {})))
+          .timeout(const Duration(seconds: 3), onTimeout: () => []);
+      if (mounted && generation == _generation && !_startupReported) {
+        _startupReported = true;
+        widget.onReady?.call();
+      }
+    }
   }
 
   Future<void> _start(CompanionGame game) async {

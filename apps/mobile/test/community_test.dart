@@ -87,6 +87,28 @@ class _RefreshGateway extends _Gateway {
   }
 }
 
+class _StartupGateway extends _Gateway {
+  final communityReady = Completer<CommunityPageResult>();
+  final gamesReady = Completer<List<Map<String, dynamic>>>();
+  int communityLoads = 0, gameLoads = 0;
+  @override
+  Future<CommunityPageResult> listCommunity(
+      {String query = '',
+      String scope = 'all',
+      String sort = 'latest',
+      int offset = 0}) {
+    if (scope != 'all') return Future.value(CommunityPageResult([], null));
+    communityLoads++;
+    return communityReady.future;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listPartyGames() {
+    gameLoads++;
+    return gamesReady.future;
+  }
+}
+
 class _Gateway extends HttpApiGateway {
   _Gateway()
       : super(
@@ -189,6 +211,83 @@ class _ChatGateway implements ChatGateway {
 }
 
 void main() {
+  testWidgets(
+      'all primary tabs preload before startup readiness and retain data',
+      (tester) async {
+    final gateway = _StartupGateway();
+    final controller = ChatController(gateway: _ChatGateway());
+    var ready = 0;
+    await tester.pumpWidget(MaterialApp(
+        theme: buildBingoTheme(),
+        home: AppShell(
+            gateway: gateway,
+            chatController: controller,
+            profile: _profile,
+            callCaptionsEnabled: true,
+            onCallCaptionsChanged: (_) async {},
+            onProfileSaved: (_) {},
+            onLogout: () {},
+            onReady: () => ready++)));
+    await tester.pumpAndSettle();
+    expect(gateway.communityLoads, 1);
+    expect(gateway.gameLoads, 1);
+    expect(find.byType(CommunityPage, skipOffstage: false), findsOneWidget);
+    expect(find.byType(EntertainmentPage, skipOffstage: false), findsOneWidget);
+    expect(ready, 0);
+    gateway.communityReady.complete(CommunityPageResult([_share()], null));
+    await tester.pumpAndSettle();
+    expect(ready, 0);
+    gateway.gamesReady.complete([]);
+    // Image decoding can finish without scheduling a test frame. Advance past
+    // the image-only deadline, while remaining below the shell's 10s fallback.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(ready, 1);
+    await tester.tap(find.text('娱乐').last);
+    await tester.pumpAndSettle();
+    expect(gateway.gameLoads, 1);
+    await tester.tap(find.text('社区').last);
+    await tester.pumpAndSettle();
+    expect(gateway.communityLoads, 1);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+    gateway.close();
+  });
+
+  testWidgets(
+      'startup preload timeout releases once while late tabs keep loading',
+      (tester) async {
+    final gateway = _StartupGateway();
+    final controller = ChatController(gateway: _ChatGateway());
+    var ready = 0;
+    await tester.pumpWidget(MaterialApp(
+        theme: buildBingoTheme(),
+        home: AppShell(
+            gateway: gateway,
+            chatController: controller,
+            profile: _profile,
+            callCaptionsEnabled: true,
+            onCallCaptionsChanged: (_) async {},
+            onProfileSaved: (_) {},
+            onLogout: () {},
+            onReady: () => ready++)));
+    await tester.pumpAndSettle();
+    expect(ready, 0);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    expect(ready, 1);
+    gateway.communityReady.complete(CommunityPageResult([], null));
+    gateway.gamesReady.complete([]);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(ready, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+    gateway.close();
+  });
+
   testWidgets(
       'community reentry reuses fresh data and background failures keep cards',
       (tester) async {
@@ -539,7 +638,8 @@ void main() {
     expect(current(), 0);
     expect(tester.widget<IndexedStack>(pages).index, 0);
     for (final index in [1, 0, 1, 2, 1, 3, 1, 4, 1]) {
-      await tester.tap(find.text(const ['首页', '聊天', '娱乐', '社区', '我的'][index]).last);
+      await tester
+          .tap(find.text(const ['首页', '聊天', '娱乐', '社区', '我的'][index]).last);
       await tester.pump();
       expect(current(), index);
       expect(tester.widget<IndexedStack>(pages).index, index);

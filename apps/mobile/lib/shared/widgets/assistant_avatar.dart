@@ -23,6 +23,23 @@ String assistantAvatarAsset(String? role) => switch (role) {
     };
 
 class AssistantAvatar extends StatelessWidget {
+  /// Uses the exact decode dimensions of the visible avatar, sharing its cache.
+  static ImageProvider imageProviderFor(String? role) {
+    final bytes = RoleAvatarStore.images.value[role];
+    if (bytes != null) return MemoryImage(bytes);
+    return ResizeImage(
+        AssetImage(squareAvatarAsset(
+            RoleAvatarStore.assets[role] ?? assistantAvatarAsset(role))),
+        width: 512,
+        height: 512);
+  }
+
+  static Future<void> precacheAvatars(
+          BuildContext context, Iterable<String?> roles) =>
+      Future.wait(roles.toSet().map((role) => precacheImage(
+              imageProviderFor(role), context, onError: (_, __) {})))
+          .timeout(const Duration(seconds: 3), onTimeout: () => []);
+
   const AssistantAvatar({
     required this.role,
     required this.size,
@@ -64,7 +81,8 @@ class AssistantAvatar extends StatelessWidget {
                   [RoleAvatarStore.images, RoleAvatarStore.backgrounds]),
               builder: (context, _) {
                 final uploaded = RoleAvatarStore.images.value[role];
-                final isCircle = cornerRadius != null && cornerRadius! >= size / 2;
+                final isCircle =
+                    cornerRadius != null && cornerRadius! >= size / 2;
                 final inset = (uploaded == null || isCircle) ? 0.0 : size * .03;
                 final portrait = Transform.scale(
                     scale: closePortrait ? 1.22 : 1,

@@ -62,11 +62,19 @@ class DecisionModelClient:
             key: value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
             for key, value in candidates.items()
         }
-        if not state.get("required_recipients"):
+        latest_user = state.get("latest_user") or {}
+        first_reply = (
+            state.get("channel") == "group_text"
+            and state.get("replies_since_user", 0) == 0
+            and state.get("participation_intent")
+            in {"casual", "directed", "together", "discussion"}
+            and bool(str(latest_user.get("text", "")).strip() or latest_user.get("attachment"))
+        )
+        if not first_reply and not state.get("required_recipients"):
             options.update(
                 wait="短暂停顿，稍后重新判断", finish="没有新内容，结束本段讨论并听用户说话"
             )
-        if state.get("user_pending"):
+        if state.get("user_pending") and not first_reply:
             options["pause"] = "用户明确要求大家暂停或停止说话，保持通话或群聊"
         instructions = (
             "文字群聊（channel=group_text）不是必须持续生成的故事。latest_user 是本轮真实用户发言，"
@@ -91,6 +99,14 @@ class DecisionModelClient:
         )
         if state.get("channel") == "group_text":
             instructions += TEXT_TURN_RULES
+        if first_reply:
+            instructions += (
+                "本轮用户已有效参与且还没有任何搭子回应，暂停意图已单独识别。"
+                "现在必须从给定成员中选择最适合接话的一位，不能等待或结束。"
+                "问候应自然回应；位置、图片等主动分享应先接住用户表达，"
+                "不能臆测用户实际到达、身体状况或图片中未确认的细节。"
+                "这不要求全员轮流；首位说完后再判断是否还有必要继续。"
+            )
         questions = {
             "next_turn": {"type": "choice", "instructions": instructions, "criteria": options}
         }

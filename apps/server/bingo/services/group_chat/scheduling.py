@@ -82,6 +82,9 @@ class GroupParticipation:
                     "latest_user": {
                         "id": user_message.id,
                         "text": model_sticker_text(user_message.content)[:2000],
+                        "attachment": json.loads(user_message.attachment_json)
+                        if user_message.attachment_json
+                        else None,
                     }
                     if user_message
                     else None,

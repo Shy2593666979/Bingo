@@ -28,7 +28,8 @@ android {
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        // Pub requires three version components; Android displays the release as 1.0.
+        versionName = flutter.versionName.let { if (it == "1.0.0") "1.0" else it }
         manifestPlaceholders["GETUI_APPID"] = getuiAppId.ifBlank { "not-configured" }
         manifestPlaceholders["XIAOMI_APP_ID"] = pushProperty("BINGO_XIAOMI_APP_ID")
         manifestPlaceholders["XIAOMI_APP_KEY"] = pushProperty("BINGO_XIAOMI_APP_KEY")

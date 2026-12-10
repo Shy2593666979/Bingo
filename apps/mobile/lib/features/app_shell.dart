@@ -170,7 +170,25 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   int _tab = 0;
-  final _visitedTabs = <int>{0, 1};
+  final _pendingStartupTabs = <int>{0, 1, 2, 3};
+  Timer? _startupTimer;
+  bool _startupReported = false;
+
+  void _tabPrepared(int tab) {
+    _pendingStartupTabs.remove(tab);
+    if (_pendingStartupTabs.isEmpty) _finishStartup();
+  }
+
+  void _finishStartup() {
+    if (!mounted || _startupReported) return;
+    _startupReported = true;
+    _startupTimer?.cancel();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onReady?.call();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   double _tabDrag = 0;
   int _unreadChats = 0;
   bool _showingIncoming = false;
@@ -184,6 +202,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     _appearance = AppearanceStore(profile.id);
+    // All tabs prepare in parallel under the launch cover. A failed network
+    // must not trap the user there; pending pages retain their retry UI.
+    if (widget.onReady != null) {
+      _startupTimer = Timer(const Duration(seconds: 10), _finishStartup);
+    }
     unawaited(_appearance.load().catchError((Object _) {}));
     WidgetsBinding.instance.addObserver(this);
     unawaited(_refreshLocation());
@@ -248,6 +271,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _startupTimer?.cancel();
     _welcomeTimer?.cancel();
     _updateCommunityChrome(false);
     _appearance.dispose();
@@ -277,7 +301,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                 children: <Widget>[
                   CompanionSpacePage(
                       key: _rolesKey,
-                      onReady: widget.onReady,
+                      onReady: () => _tabPrepared(0),
                       nickname: profile.username,
                       active: _tab == 0,
                       gateway: gateway,
@@ -296,6 +320,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           () => _conversationsKey.currentState?.onlyGroups())),
                   MessagesPage(
                       key: _conversationsKey,
+                      onReady: () => _tabPrepared(1),
                       showCreateAction: true,
                       gateway: gateway,
                       groups: gateway,
@@ -323,6 +348,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       onPartners: () => _openLibrary()),
                   EntertainmentPage(
                       key: _entertainmentKey,
+                      onReady: () => _tabPrepared(2),
                       roles: gateway,
                       groups: gateway,
                       profile: profile,
@@ -330,6 +356,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       onCreateRole: _newRole),
                   CommunityPage(
                       key: _communityKey,
+                      onReady: () => _tabPrepared(3),
                       gateway: gateway,
                       referenceDesign: true,
                       onPartners: () => _openLibrary(),
@@ -384,9 +411,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     .map((entry) => _KeptTab(
                         key: ValueKey(entry.$1),
                         active: _tab == entry.$1,
-                        child: _visitedTabs.contains(entry.$1)
-                            ? entry.$2
-                            : const SizedBox.shrink()))
+                        child: entry.$2))
                     .toList())),
         bottomNavigationBar: _navigation(),
       );
@@ -458,12 +483,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     FocusScope.of(context).unfocus();
     setState(() {
       _tab = tab;
-      _visitedTabs.add(tab);
     });
     _updateCommunityChrome(tab != 0);
     if (tab == 0) unawaited(_rolesKey.currentState?.refresh());
     if (tab == 1) unawaited(_conversationsKey.currentState?.refresh());
-    if (tab == 2) unawaited(_entertainmentKey.currentState?.refresh());
+    if (tab == 2) unawaited(_entertainmentKey.currentState?.refreshIfStale());
     if (tab == 3) unawaited(_communityKey.currentState?.refreshIfStale());
     if (tab == 4) unawaited(_myKey.currentState?.refresh());
   }

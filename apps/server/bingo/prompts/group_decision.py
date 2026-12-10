@@ -1,6 +1,8 @@
 """Text-group turn boundaries: distinguish useful follow-up from more chatter."""
 
 TEXT_TURN_RULES = (
+    "先区分首次回应和后续接话：有效问候、提问或主动分享尚无人回应时，应先选一位搭子接话。"
+    "只有已经接住这次用户表达后，才适用下面的普通交流收尾规则；用户明确要求暂停除外。"
     "以recent中的本轮交流为主要依据；previous_context只是旧背景，不是新的接话任务。"
     "speaker_reply_counts统计本轮累计发言次数，不是连续次数，不能被其他人插一句就清零。"
     "普通闲聊、问候、找人或定向问答不是持续讨论：问题得到回应后优先结束。"
@@ -9,7 +11,7 @@ TEXT_TURN_RULES = (
     "若暖暖本轮已说两句，即使中间小田说过一句，也不要再选暖暖第三句。"
     "不要把客套、附和、再次邀约、重复承诺、说‘我在’、继续旧剧情当作新价值。"
     "只有participation_intent=discussion的明确持续讨论，才允许围绕新观点多次来回。"
-    "选finish是正常且优先的结果，不需要让每个人都总结，也不要为热闹强行续聊。"
+    "已有合适回应后，选finish是正常且优先的结果，不需要让每个人都总结，也不要为热闹强行续聊。"
 )
 
 TEXT_CONTINUATION = (

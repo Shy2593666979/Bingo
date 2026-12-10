@@ -512,14 +512,20 @@ class _GroupChatPageState extends State<GroupChatPage>
         value: appearance,
         child: Scaffold(
             resizeToAvoidBottomInset: false,
-            backgroundColor: ChatScene.ivory,
+            backgroundColor: BingoPalette.chatCanvas,
             body: ChatWallpaper(
                 value: appearance,
                 child: SafeArea(
                     bottom: false,
                     child: Column(children: [
                       Container(
-                          color: Colors.white,
+                          decoration: const BoxDecoration(
+                            color: BingoPalette.chatCanvas,
+                            border: Border(
+                              bottom: BorderSide(
+                                  color: BingoPalette.line, width: 0.7),
+                            ),
+                          ),
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           child: SizedBox(
                               height: 64,
@@ -537,13 +543,13 @@ class _GroupChatPageState extends State<GroupChatPage>
                                               style: const TextStyle(
                                                   fontSize: 16,
                                                   fontWeight: FontWeight.w600,
-                                                  color: Color(0xFF222222))),
+                                                  color: BingoPalette.ink)),
                                           const SizedBox(height: 3),
                                           Text(
                                               '${group?.activeMembers.length ?? 0} 位搭子',
                                               style: const TextStyle(
                                                   fontSize: 12,
-                                                  color: Color(0xFF8C8C8C))),
+                                                  color: BingoPalette.muted)),
                                         ])),
                                 Align(
                                     alignment: Alignment.centerLeft,
@@ -552,7 +558,8 @@ class _GroupChatPageState extends State<GroupChatPage>
                                         onPressed: () => Navigator.pop(context),
                                         icon: const Icon(
                                             Icons.arrow_back_rounded,
-                                            size: 22))),
+                                            size: 22,
+                                            color: BingoPalette.ink))),
                                 Align(
                                     alignment: Alignment.centerRight,
                                     child: Row(
@@ -564,20 +571,22 @@ class _GroupChatPageState extends State<GroupChatPage>
                                                 onPressed: _cancelRun,
                                                 icon: const Icon(
                                                     Icons.stop_circle_outlined,
-                                                    size: 22)),
+                                                    size: 22,
+                                                    color: BingoPalette.ink)),
                                           IconButton(
                                               tooltip: '群聊信息',
                                               onPressed: _info,
                                               icon: const Icon(
                                                   Icons.menu_rounded,
-                                                  size: 24)),
+                                                  size: 24,
+                                                  color: BingoPalette.ink)),
                                         ])),
                               ]))),
                       if (_chat.error != null)
                         Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 5),
-                            color: Colors.white.withValues(alpha: .65),
+                            color: BingoPalette.surface.withValues(alpha: .88),
                             child: Row(children: [
                               Expanded(
                                   child: Text(_chat.error!,
@@ -696,9 +705,12 @@ class _GroupChatPageState extends State<GroupChatPage>
                                         _changed();
                                       },
                                       style: TextButton.styleFrom(
-                                        backgroundColor: Colors.white,
+                                        backgroundColor:
+                                            BingoPalette.assistantBubble,
                                         foregroundColor:
                                             BingoPalette.primaryText,
+                                        side: const BorderSide(
+                                            color: BingoPalette.line),
                                       ),
                                       icon: const Icon(
                                           Icons.arrow_downward_rounded,
@@ -747,11 +759,12 @@ class _GroupChatPageState extends State<GroupChatPage>
                             margin: const EdgeInsets.symmetric(horizontal: 12),
                             constraints: const BoxConstraints(maxHeight: 180),
                             decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: BingoPalette.assistantBubble,
+                                border: Border.all(color: BingoPalette.line),
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: const [
                                   BoxShadow(
-                                      color: Color(0x100E5747), blurRadius: 16)
+                                      color: Color(0x146B4830), blurRadius: 16)
                                 ]),
                             child: ListView(shrinkWrap: true, children: [
                               const Padding(

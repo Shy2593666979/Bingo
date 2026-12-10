@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Shared A-variant mascot used by authentication and startup screens.
+/// Shared C-variant mascot used by authentication and startup screens.
 /// Retains the public widget name so existing callers share the same branding.
 class BingoWordmark extends StatelessWidget {
   const BingoWordmark({required this.width, required this.height, super.key});

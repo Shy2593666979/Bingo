@@ -7,6 +7,19 @@ import 'package:flutter/material.dart';
 /// The original transparent project portraits, without a square avatar frame.
 /// Uploaded portraits stay attached to the actual role, never to a fixed name.
 class EntertainmentPortrait extends StatelessWidget {
+  static ImageProvider imageProviderFor(GameCompanion person,
+      {int cacheWidth = 180}) {
+    final bytes = RoleAvatarStore.images.value[person.avatarKey];
+    return ResizeImage.resizeIfNeeded(
+        cacheWidth,
+        null,
+        bytes != null
+            ? MemoryImage(bytes)
+            : AssetImage(squareAvatarAsset(
+                RoleAvatarStore.assets[person.avatarKey] ??
+                    assistantAvatarAsset(person.avatarKey))));
+  }
+
   const EntertainmentPortrait(this.person, {this.cacheWidth = 180, super.key});
   final GameCompanion person;
   final int cacheWidth;

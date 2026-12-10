@@ -1,7 +1,9 @@
 import 'dart:ui' as ui;
 
 import 'package:bingo/core/design/bingo_wordmark.dart';
+import 'package:bingo/core/theme/home_palette.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// The same branded scene is used while restoring the session and loading home.
 class StartupBrandScene extends StatefulWidget {
@@ -79,80 +81,91 @@ class _StartupBrandSceneState extends State<StartupBrandScene>
   @override
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
-    return ColoredBox(
-      color: Colors.white,
-      child: AnimatedBuilder(
-        animation: Listenable.merge([_intro, _pulse]),
-        builder: (context, _) {
-          final breath =
-              reduced ? 0.0 : Curves.easeInOut.transform(_pulse.value);
-          return Stack(fit: StackFit.expand, children: [
-            // Keep the mascot still as the tagline appears below it.
-            const Center(child: BingoWordmark(width: 174, height: 174)),
-            Positioned.fill(
-              child: LayoutBuilder(
-                  builder: (context, constraints) => Stack(children: [
-                        Positioned(
-                          top: constraints.maxHeight / 2 + 87 + 27,
-                          left: 0,
-                          right: 0,
-                          child: Semantics(
-                            label: '每个人，都可以成为你的搭子。',
-                            excludeSemantics: true,
-                            child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _line(
-                                      '每个人，',
-                                      const Color(0xFF75676E),
-                                      _progress(650, 2150),
-                                      'startup-tagline-first'),
-                                  _line(
-                                      '都可以成为你的搭子。',
-                                      const Color(0xFFD87694),
-                                      _progress(1100, 2600),
-                                      'startup-tagline-second'),
-                                ]),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemStatusBarContrastEnforced: false,
+        systemNavigationBarContrastEnforced: false,
+      ),
+      child: ColoredBox(
+        color: Colors.white,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_intro, _pulse]),
+          builder: (context, _) {
+            final breath =
+                reduced ? 0.0 : Curves.easeInOut.transform(_pulse.value);
+            return Stack(fit: StackFit.expand, children: [
+              // Keep the mascot still as the tagline appears below it.
+              const Center(child: BingoWordmark(width: 174, height: 174)),
+              Positioned.fill(
+                child: LayoutBuilder(
+                    builder: (context, constraints) => Stack(children: [
+                          Positioned(
+                            top: constraints.maxHeight / 2 + 87 + 27,
+                            left: 0,
+                            right: 0,
+                            child: Semantics(
+                              label: '每个人，都可以成为你的搭子。',
+                              excludeSemantics: true,
+                              child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _line(
+                                        '每个人，',
+                                        HomePalette.muted,
+                                        _progress(650, 2150),
+                                        'startup-tagline-first'),
+                                    _line(
+                                        '都可以成为你的搭子。',
+                                        HomePalette.accent,
+                                        _progress(1100, 2600),
+                                        'startup-tagline-second'),
+                                  ]),
+                            ),
                           ),
-                        ),
-                      ])),
-            ),
-            Positioned(
-              bottom: 105,
-              left: 0,
-              right: 0,
-              child: ExcludeSemantics(
-                child: Opacity(
-                  opacity: _progress(1300, 2300),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(
-                        3,
-                        (index) => Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 3.5),
-                              child: Opacity(
-                                opacity: reduced
-                                    ? .65
-                                    : .22 +
-                                        .63 *
-                                            (1 - (breath - index * .2).abs())
-                                                .clamp(0.0, 1.0),
-                                child: const SizedBox(
-                                    width: 4,
-                                    height: 4,
-                                    child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                            color: Color(0xFFEE5B88),
-                                            shape: BoxShape.circle))),
-                              ),
-                            )),
+                        ])),
+              ),
+              Positioned(
+                bottom: 105,
+                left: 0,
+                right: 0,
+                child: ExcludeSemantics(
+                  child: Opacity(
+                    opacity: _progress(1300, 2300),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                          3,
+                          (index) => Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 3.5),
+                                child: Opacity(
+                                  opacity: reduced
+                                      ? .65
+                                      : .22 +
+                                          .63 *
+                                              (1 - (breath - index * .2).abs())
+                                                  .clamp(0.0, 1.0),
+                                  child: const SizedBox(
+                                      width: 4,
+                                      height: 4,
+                                      child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                              color: HomePalette.accent,
+                                              shape: BoxShape.circle))),
+                                ),
+                              )),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ]);
-        },
+            ]);
+          },
+        ),
       ),
     );
   }

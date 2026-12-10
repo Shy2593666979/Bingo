@@ -1,9 +1,13 @@
 import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:bingo/core/theme/home_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('default avatars share the brand palette across names', () {
+    expect(UserAvatar.initialBackground, HomePalette.accentSoft);
+    expect(UserAvatar.initialForeground, HomePalette.heroSubInk);
+    expect(UserAvatar.emptyBackground, HomePalette.pillIdle);
     final names = ['小夏', '周小雨', '林间风', '奶油吐司', '一颗柠檬', 'Bingo', '阿宁', '木槿'];
     final colors =
         names.map((name) => UserAvatar.toneFor(name).background).toSet();

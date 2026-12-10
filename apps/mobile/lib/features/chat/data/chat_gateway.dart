@@ -573,13 +573,11 @@ class HttpApiGateway
   }
 
   @override
-  Stream<Uint8List> partyMessageSpeech(
-      String gameId, String messageId) async* {
+  Stream<Uint8List> partyMessageSpeech(String gameId, String messageId) async* {
     final client = HttpClient();
     _partySpeechClients.add(client);
     try {
-      final uri =
-          config.endpoint('/games/$gameId/messages/$messageId/speech');
+      final uri = config.endpoint('/games/$gameId/messages/$messageId/speech');
       final request =
           await client.postUrl(uri).timeout(const Duration(seconds: 15));
       _prepareRequest(request);
@@ -688,8 +686,22 @@ class HttpApiGateway
         config.endpoint('/stickers/${Uri.encodeComponent(id.substring(7))}'));
   }
 
+  Future<List<ChatGroup>>? _groupsRequest;
+  String? _groupsRequestToken;
   @override
-  Future<List<ChatGroup>> listGroups() async => (await _request(
+  Future<List<ChatGroup>> listGroups() {
+    if (_groupsRequest != null && _groupsRequestToken == accessToken) {
+      return _groupsRequest!;
+    }
+    _groupsRequestToken = accessToken;
+    late final Future<List<ChatGroup>> task;
+    task = _fetchGroups().whenComplete(() {
+      if (identical(_groupsRequest, task)) _groupsRequest = null;
+    });
+    return _groupsRequest = task;
+  }
+
+  Future<List<ChatGroup>> _fetchGroups() async => (await _request(
           'GET', config.endpoint('/groups')) as List)
       .map((row) => ChatGroup.fromJson(Map<String, dynamic>.from(row as Map)))
       .toList();
@@ -1672,8 +1684,22 @@ class HttpApiGateway
     );
   }
 
+  Future<List<RoleOption>>? _rolesRequest;
+  String? _rolesRequestToken;
   @override
-  Future<List<RoleOption>> listRoles() async {
+  Future<List<RoleOption>> listRoles() {
+    if (_rolesRequest != null && _rolesRequestToken == accessToken) {
+      return _rolesRequest!;
+    }
+    _rolesRequestToken = accessToken;
+    late final Future<List<RoleOption>> task;
+    task = _fetchRoles().whenComplete(() {
+      if (identical(_rolesRequest, task)) _rolesRequest = null;
+    });
+    return _rolesRequest = task;
+  }
+
+  Future<List<RoleOption>> _fetchRoles() async {
     final json = await _request('GET', config.endpoint('/roles')) as List;
     return json
         .map((item) =>

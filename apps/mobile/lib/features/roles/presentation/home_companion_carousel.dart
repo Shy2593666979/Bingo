@@ -64,6 +64,9 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
       initialPage: widget.roles.length == 1 ? 0 : widget.roles.length * 1024);
   late int _page = _pages.initialPage;
   final _strip = ScrollController();
+  double _pillWidth = 0, _pillGap = 0;
+  double? _stripFromPage, _stripToPage;
+  double _stripFromOffset = 0, _stripToOffset = 0;
   Timer? _timer;
   bool _opening = false, _touching = false;
   bool _foreground = true;
@@ -73,6 +76,7 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
   @override
   void initState() {
     super.initState();
+    _pages.addListener(_followHeroProgress);
     WidgetsBinding.instance.addObserver(this);
     _foreground = WidgetsBinding.instance.lifecycleState == null ||
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
@@ -101,7 +105,8 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
           (ModalRoute.of(context)?.isCurrent ?? true) &&
           !MediaQuery.disableAnimationsOf(context) &&
           _pages.hasClients &&
-          !_pages.position.isScrollingNotifier.value) {
+          !_pages.position.isScrollingNotifier.value &&
+          (!_strip.hasClients || !_strip.position.isScrollingNotifier.value)) {
         _move(_page + 1);
       } else {
         _schedule();
@@ -110,7 +115,10 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
   }
 
   void _move(int page) {
-    if (!_multiple || !_pages.hasClients || page < 0 || page == _page) return;
+    if (!_multiple || !_pages.hasClients || page < 0) return;
+    final current = _pages.page ?? _page.toDouble();
+    if ((current - page).abs() < .000001) return;
+    _beginStripFollow(current, target: page);
     _schedule();
     if (MediaQuery.disableAnimationsOf(context)) {
       _pages.jumpToPage(page);
@@ -138,35 +146,97 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
     setState(() {
       _page = page;
     });
-    if (!_strip.hasClients) return;
+  }
+
+  double _stripOffsetFor(int page, double from) {
     final position = _strip.position;
-    final approxPillWidth = position.viewportDimension / 4;
-    final left = _index * approxPillWidth;
-    final right = left + approxPillWidth;
-    final first = position.pixels;
-    final target = left < first
+    final left = (page % widget.roles.length) * (_pillWidth + _pillGap);
+    final right = left + _pillWidth;
+    final target = left < from
         ? left
-        : right > first + position.viewportDimension
+        : right > from + position.viewportDimension
             ? right - position.viewportDimension
-            : first;
-    if (target != first) {
-      final offset = target.clamp(0.0, position.maxScrollExtent);
-      if (MediaQuery.disableAnimationsOf(context)) {
-        _strip.jumpTo(offset);
+            : from;
+    return target.clamp(position.minScrollExtent, position.maxScrollExtent);
+  }
+
+  void _beginStripFollow(double page, {int? target}) {
+    _stripFromPage = page;
+    _stripToPage = target?.toDouble();
+    if (!_strip.hasClients || !_strip.position.hasContentDimensions) return;
+    _stripFromOffset = _strip.offset;
+    if (target != null) {
+      _stripToOffset = _stripOffsetFor(target, _stripFromOffset);
+    }
+  }
+
+  // The hero's fractional page is the only animation clock. Do not start a
+  // second strip animation from onPageChanged (which fires halfway through).
+  void _followHeroProgress() {
+    if (!_strip.hasClients ||
+        !_strip.position.hasContentDimensions ||
+        _pillWidth == 0 ||
+        _strip.position.isScrollingNotifier.value) {
+      return;
+    }
+    final page = _pages.page ?? _page.toDouble();
+    final from = _stripFromPage;
+    if (from == null) {
+      _jumpStrip(_stripOffsetFor(page.round(), _strip.offset));
+      return;
+    }
+    final to = _stripToPage;
+    if (to != null) {
+      final t = ((page - from) / (to - from)).clamp(0.0, 1.0);
+      _jumpStrip(ui.lerpDouble(_stripFromOffset, _stripToOffset, t)!);
+      return;
+    }
+    var anchor = from;
+    var offset = _stripFromOffset;
+    // A drag may cross several pages, or reverse direction before it settles.
+    while ((page - anchor).abs() > .000001) {
+      final direction = page > anchor ? 1 : -1;
+      final next = direction > 0 ? anchor.floor() + 1 : anchor.ceil() - 1;
+      final target = _stripOffsetFor(next, offset);
+      if ((page - next) * direction >= 0) {
+        anchor = next.toDouble();
+        offset = target;
+        _stripFromPage = anchor;
+        _stripFromOffset = offset;
       } else {
-        unawaited(_strip.animateTo(offset,
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut));
+        final t = ((page - anchor) / (next - anchor)).clamp(0.0, 1.0);
+        _jumpStrip(ui.lerpDouble(offset, target, t)!);
+        return;
       }
     }
+    _jumpStrip(offset);
+  }
+
+  void _jumpStrip(double offset) {
+    if ((_strip.offset - offset).abs() > .000001) _strip.jumpTo(offset);
+  }
+
+  double _selectionWeight(int index) {
+    final current =
+        (_pages.hasClients ? _pages.page : null) ?? _page.toDouble();
+    final distance = (current % widget.roles.length - index).abs();
+    return (1.0 - math.min(distance, widget.roles.length - distance))
+        .clamp(0.0, 1.0);
   }
 
   String _greetingFor(int page) => _slideGreetings.putIfAbsent(
       page, () => _greetings[_random.nextInt(_greetings.length)]);
 
-  bool _onCarouselSettled(ScrollEndNotification notification) {
-    if (notification.depth == 0) {
+  bool _onCarouselScroll(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    if (notification is ScrollStartNotification &&
+        notification.dragDetails != null) {
+      _beginStripFollow(_pages.page ?? _page.toDouble());
+    }
+    if (notification is ScrollEndNotification) {
+      _stripFromPage = _stripToPage = null;
       _slideGreetings.removeWhere((page, _) => (page - _page).abs() > 1);
+      _schedule();
     }
     return false;
   }
@@ -175,6 +245,7 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _pages.removeListener(_followHeroProgress);
     _pages.dispose();
     _strip.dispose();
     super.dispose();
@@ -189,10 +260,9 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
     final firstDot =
         (_index - dotCount ~/ 2).clamp(0, widget.roles.length - dotCount);
     final popOut = narrowScreen ? 34.0 : 44.0;
-    final cardHeight =
-        (screenWidth - 28).clamp(260.0, 440.0) * .51 +
-            math.max(0, scale.scale(24) - 24) * 2.2 +
-            math.max(0, scale.scale(13) - 13) * 3.8;
+    final cardHeight = (screenWidth - 28).clamp(260.0, 440.0) * .51 +
+        math.max(0, scale.scale(24) - 24) * 2.2 +
+        math.max(0, scale.scale(13) - 13) * 3.8;
     final totalHeight = cardHeight + popOut;
     final pillHeight =
         (narrowScreen ? 38.0 : 45.0) + math.max(0, scale.scale(13) - 13) * 1.4;
@@ -213,8 +283,8 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              NotificationListener<ScrollEndNotification>(
-                onNotification: _onCarouselSettled,
+              NotificationListener<ScrollNotification>(
+                onNotification: _onCarouselScroll,
                 child: PageView.builder(
                   controller: _pages,
                   clipBehavior: Clip.none,
@@ -304,103 +374,128 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
         ),
       ),
       const SizedBox(height: 11),
-      SizedBox(
-        key: const ValueKey('companion-preview'),
-        height: pillHeight,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final narrow = constraints.maxWidth < 335;
-            final gap = narrow ? 5.0 : 7.0;
-            final pillWidth = (constraints.maxWidth - gap * 3) / 4;
-            final avatarSize = narrow ? 28.0 : 34.0;
-            return ListView.separated(
-              controller: _strip,
-              scrollDirection: Axis.horizontal,
-              itemCount: widget.roles.length,
-              separatorBuilder: (_, __) => SizedBox(width: gap),
-              itemBuilder: (context, index) {
-                final role = widget.roles[index];
-                final selected = index == _index;
-                return Semantics(
-                  selected: selected,
-                  button: true,
-                  child: SizedBox(
-                    width: pillWidth,
-                    height: pillHeight,
-                    child: Material(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(999),
-                      child: InkWell(
-                        key: ValueKey('companion-card-${role.id}'),
-                        borderRadius: BorderRadius.circular(999),
-                        onTap: () => _move(_page + index - _index),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: EdgeInsets.fromLTRB(
-                              narrow ? 2.5 : 3.5, 0, narrow ? 4 : 5, 0),
-                          decoration: BoxDecoration(
+      Listener(
+        onPointerDown: (_) => _touching = true,
+        onPointerUp: (_) {
+          _touching = false;
+          _schedule();
+        },
+        onPointerCancel: (_) {
+          _touching = false;
+          _schedule();
+        },
+        child: SizedBox(
+          key: const ValueKey('companion-preview'),
+          height: pillHeight,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 335;
+              final gap = narrow ? 5.0 : 7.0;
+              final pillWidth = (constraints.maxWidth - gap * 3) / 4;
+              final avatarSize = narrow ? 28.0 : 34.0;
+              _pillWidth = pillWidth;
+              _pillGap = gap;
+              return ListView.separated(
+                controller: _strip,
+                scrollDirection: Axis.horizontal,
+                itemCount: widget.roles.length,
+                separatorBuilder: (_, __) => SizedBox(width: gap),
+                itemBuilder: (context, index) {
+                  final role = widget.roles[index];
+                  return AnimatedBuilder(
+                    animation: _pages,
+                    builder: (context, _) {
+                      final selected = index == _index;
+                      final weight = _selectionWeight(index);
+                      return Semantics(
+                        selected: selected,
+                        button: true,
+                        child: SizedBox(
+                          width: pillWidth,
+                          height: pillHeight,
+                          child: Material(
+                            color: Colors.transparent,
                             borderRadius: BorderRadius.circular(999),
-                            gradient: selected
-                                ? const LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Color(0xFFE97D58),
-                                      HomePalette.accentDeep,
-                                    ],
-                                  )
-                                : null,
-                            color: selected ? null : HomePalette.pillIdle,
-                            boxShadow: selected
-                                ? [
-                                    BoxShadow(
-                                      color: HomePalette.accent
-                                          .withValues(alpha: .26),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
+                            child: InkWell(
+                              key: ValueKey('companion-card-${role.id}'),
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: () => _move(_page + index - _index),
+                              child: Container(
+                                padding: EdgeInsets.fromLTRB(
+                                    narrow ? 2.5 : 3.5, 0, narrow ? 4 : 5, 0),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  gradient: weight > 0
+                                      ? LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            Color.lerp(
+                                                HomePalette.pillIdle,
+                                                const Color(0xFFE97D58),
+                                                weight)!,
+                                            Color.lerp(
+                                                HomePalette.pillIdle,
+                                                HomePalette.accentDeep,
+                                                weight)!,
+                                          ],
+                                        )
+                                      : null,
+                                  color:
+                                      weight > 0 ? null : HomePalette.pillIdle,
+                                  boxShadow: weight > 0
+                                      ? [
+                                          BoxShadow(
+                                            color: HomePalette.accent
+                                                .withValues(
+                                                    alpha: .26 * weight),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: avatarSize,
+                                      height: avatarSize,
+                                      child: ClipOval(
+                                        child: AssistantAvatar(
+                                          role: role.name,
+                                          size: avatarSize,
+                                          cornerRadius: avatarSize / 2,
+                                          closePortrait: true,
+                                        ),
+                                      ),
                                     ),
-                                  ]
-                                : null,
-                          ),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: avatarSize,
-                                height: avatarSize,
-                                child: ClipOval(
-                                  child: AssistantAvatar(
-                                    role: role.name,
-                                    size: avatarSize,
-                                    cornerRadius: avatarSize / 2,
-                                    closePortrait: true,
-                                  ),
+                                    SizedBox(width: narrow ? 3 : 4),
+                                    Expanded(
+                                      child: Text(
+                                        role.displayName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: narrow ? 11 : 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color.lerp(HomePalette.ink,
+                                              Colors.white, weight),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              SizedBox(width: narrow ? 3 : 4),
-                              Expanded(
-                                child: Text(
-                                  role.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: narrow ? 11 : 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: selected
-                                        ? Colors.white
-                                        : HomePalette.ink,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            );
-          },
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     ]);
@@ -409,9 +504,11 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
   static final Map<int, bool> _transparencyCache = <int, bool>{};
   static final Set<int> _probingTransparency = <int>{};
 
-  static int _bytesKey(Uint8List bytes) =>
-      Object.hash(bytes.length, bytes.isEmpty ? 0 : bytes[0],
-          bytes.length > 32 ? bytes[32] : 0, bytes.isEmpty ? 0 : bytes.last);
+  static int _bytesKey(Uint8List bytes) => Object.hash(
+      bytes.length,
+      bytes.isEmpty ? 0 : bytes[0],
+      bytes.length > 32 ? bytes[32] : 0,
+      bytes.isEmpty ? 0 : bytes.last);
 
   static bool _isTransparentWebp(Uint8List bytes) =>
       bytes.length > 20 &&
@@ -491,11 +588,10 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
     return LayoutBuilder(builder: (context, constraints) {
       final portraitAreaWidth =
           (constraints.maxWidth * .64).clamp(152.0, 240.0);
-      final photoSize =
-          math.min(portraitAreaWidth - 28, constraints.maxHeight - popOut - 22)
-              .clamp(86.0, 144.0);
-      final textAreaWidth =
-          (constraints.maxWidth * .41).clamp(112.0, 166.0);
+      final photoSize = math
+          .min(portraitAreaWidth - 28, constraints.maxHeight - popOut - 22)
+          .clamp(86.0, 144.0);
+      final textAreaWidth = (constraints.maxWidth * .41).clamp(112.0, 166.0);
 
       return Stack(
         clipBehavior: Clip.none,

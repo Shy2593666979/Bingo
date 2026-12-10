@@ -1,4 +1,6 @@
 import 'package:bingo/core/theme/app_theme.dart';
+import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:bingo/core/role_avatar_assets.dart';
 import 'dart:async';
 
 import 'package:bingo/core/widgets/center_toast.dart';
@@ -19,6 +21,7 @@ class CommunityPage extends StatefulWidget {
       this.onPartners,
       this.onCreateGroup,
       this.onChatCopy,
+      this.onReady,
       super.key});
   final CommunityGateway gateway;
   final Future<void> Function() onPublish;
@@ -27,11 +30,13 @@ class CommunityPage extends StatefulWidget {
   final Future<void> Function(String)? onCreateGroup, onChatCopy;
   final bool referenceDesign;
   final VoidCallback? onPartners;
+  final VoidCallback? onReady;
   @override
   State<CommunityPage> createState() => CommunityPageState();
 }
 
 class CommunityPageState extends State<CommunityPage> {
+  bool _startupReported = false;
   void showScope(int tab) {
     setState(() {
       _tab = tab;
@@ -58,28 +63,49 @@ class CommunityPageState extends State<CommunityPage> {
   Future<void> refreshIfStale() async {
     if (_loadedQuery == _queryKey &&
         _lastRefresh != null &&
-        DateTime.now().difference(_lastRefresh!) < const Duration(seconds: 60)) {
+        DateTime.now().difference(_lastRefresh!) <
+            const Duration(seconds: 60)) {
       return;
     }
     await refresh();
   }
 
   Future<void> _warmAvatars(List<CommunityShare> items) async {
-    for (final share in items.where((item) => item.hasAvatar).take(6)) {
-      if (!mounted) return;
-      await precacheImage(
-          ResizeImage.resizeIfNeeded(
-              320,
-              null,
-              NetworkImage(communityListAvatarUrl(widget.gateway, share.id),
-                  headers: {
-                    if (widget.gateway.communityAccessToken != null)
-                      'Authorization':
-                          'Bearer ${widget.gateway.communityAccessToken}',
-                  })),
-          context,
-          onError: (_, __) {});
-    }
+    await Future.wait([
+      ...items.take(6).map((share) async {
+        if (!mounted) return;
+        await precacheImage(
+            share.hasAvatar
+                ? ResizeImage.resizeIfNeeded(
+                    320,
+                    null,
+                    NetworkImage(
+                        communityListAvatarUrl(widget.gateway, share.id),
+                        headers: {
+                          if (widget.gateway.communityAccessToken != null)
+                            'Authorization':
+                                'Bearer ${widget.gateway.communityAccessToken}',
+                        }))
+                : AssetImage(squareAvatarAsset(
+                    'assets/images/${roleAvatarFiles.contains(share.avatarAsset) ? share.avatarAsset : 'bingo_logo.png'}')),
+            context,
+            onError: (_, __) {});
+      }),
+      if (widget.referenceDesign)
+        ...items.where((share) => share.hasAvatar).take(3).map((share) =>
+            precacheImage(
+                ResizeImage.resizeIfNeeded(
+                    540,
+                    null,
+                    NetworkImage(widget.gateway.communityAvatarUrl(share.id),
+                        headers: {
+                          if (widget.gateway.communityAccessToken != null)
+                            'Authorization':
+                                'Bearer ${widget.gateway.communityAccessToken}',
+                        })),
+                context,
+                onError: (_, __) {})),
+    ]).timeout(const Duration(seconds: 3), onTimeout: () => []);
   }
 
   List<CommunityShare> _orderedShares(List<CommunityShare> items) {
@@ -158,7 +184,9 @@ class CommunityPageState extends State<CommunityPage> {
           _lastRefresh = DateTime.now();
           _loadedQuery = queryKey;
         });
-        unawaited(_warmAvatars(result.items));
+        if (_startupReported || widget.onReady == null) {
+          unawaited(_warmAvatars(result.items));
+        }
       }
     } catch (_) {
       if (mounted && version == _version) setState(() => _failed = true);
@@ -166,6 +194,13 @@ class CommunityPageState extends State<CommunityPage> {
       if (mounted && version == _version) {
         _fetching = false;
         setState(() => _loading = false);
+        if (!_startupReported && widget.onReady != null) {
+          await _warmAvatars(_items);
+          if (mounted && version == _version && !_startupReported) {
+            _startupReported = true;
+            widget.onReady?.call();
+          }
+        }
       }
     }
   }

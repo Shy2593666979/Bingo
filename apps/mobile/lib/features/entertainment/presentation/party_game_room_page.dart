@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:bingo/core/appearance/chat_appearance.dart';
 import 'package:bingo/core/design/chat_scene.dart';
+import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/features/chat/data/message_presentation_store.dart';
@@ -1514,8 +1515,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
         : phase;
     final paused = s['paused'] == true;
     final night = nightMode;
-    final bg = night ? const Color(0xFF141826) : const Color(0xFFFCFBFD);
-    final barBg = night ? const Color(0xFF1A1F31) : Colors.white;
+    final bg = night ? const Color(0xFF141826) : BingoPalette.chatCanvas;
+    final barBg = night ? const Color(0xFF1A1F31) : BingoPalette.chatCanvas;
     final ink = night ? const Color(0xFFF2F0F7) : gameInk;
     final muted = night ? const Color(0xFF9EA5C0) : gameMuted;
     final accent = night ? const Color(0xFFA78BFA) : gameRose;
@@ -1583,7 +1584,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                     statusBarIconBrightness: Brightness.light,
                     statusBarBrightness: Brightness.dark)
                 : const SystemUiOverlayStyle(
-                    statusBarColor: Colors.white,
+                    statusBarColor: BingoPalette.chatCanvas,
                     statusBarIconBrightness: Brightness.dark,
                     statusBarBrightness: Brightness.light),
             centerTitle: true,

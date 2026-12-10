@@ -614,7 +614,7 @@ class MessageInputState extends State<MessageInput> {
     final refInk = dark ? const Color(0xFFF2F0F7) : BingoPalette.ink;
     final refMuted = dark ? const Color(0xFF9EA5C0) : ChatScene.muted;
     final refFieldBg =
-        dark ? const Color(0xFF232940) : const Color(0xFFF2F6FA);
+        dark ? const Color(0xFF232940) : BingoPalette.chatFieldSurface;
     final refAccent =
         dark ? const Color(0xFFA78BFA) : BingoPalette.primary;
     final barContent = SafeArea(
@@ -630,19 +630,19 @@ class MessageInputState extends State<MessageInput> {
               decoration: BoxDecoration(
                 color: widget.referenceStyle
                     ? Colors.transparent
-                    : Colors.white.withValues(alpha: 0.97),
+                    : BingoPalette.assistantBubble.withValues(alpha: 0.97),
                 borderRadius:
                     BorderRadius.circular(widget.referenceStyle ? 30 : 24),
                 border: widget.referenceStyle
                     ? null
-                    : Border.all(color: Colors.white),
+                    : Border.all(color: BingoPalette.line),
                 boxShadow: widget.referenceStyle
                     ? []
                     : const [
                         BoxShadow(
-                          color: Color(0x14205F4F),
-                          blurRadius: 20,
-                          offset: Offset(0, 6),
+                          color: Color(0x146B4830),
+                          blurRadius: 18,
+                          offset: Offset(0, 5),
                         ),
                       ],
               ),
@@ -755,6 +755,10 @@ class MessageInputState extends State<MessageInput> {
                                 color: widget.referenceStyle
                                     ? refFieldBg
                                     : Colors.transparent,
+                                border: widget.referenceStyle && !dark
+                                    ? Border.all(
+                                        color: BingoPalette.accentBorder)
+                                    : null,
                                 borderRadius: BorderRadius.circular(25)),
                             child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -975,10 +979,11 @@ class _MoreActionsPanel extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.98),
+        color: BingoPalette.surface.withValues(alpha: 0.98),
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: BingoPalette.line),
         boxShadow: const [
-          BoxShadow(color: Color(0x14205F4F), blurRadius: 20),
+          BoxShadow(color: Color(0x146B4830), blurRadius: 18),
         ],
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [

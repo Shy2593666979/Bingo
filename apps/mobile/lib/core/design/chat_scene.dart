@@ -32,11 +32,19 @@ class ChatGlass extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: 13, sigmaY: 13),
           child: DecoratedBox(
               decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .97),
+                  color: (bottom
+                          ? BingoPalette.pageTop
+                          : BingoPalette.chatCanvas)
+                      .withValues(alpha: .96),
                   border: Border(
+                      top: bottom
+                          ? const BorderSide(
+                              color: BingoPalette.line, width: .6)
+                          : BorderSide.none,
                       bottom: bottom
                           ? BorderSide.none
-                          : BorderSide(color: BingoPalette.line, width: .5))),
+                          : const BorderSide(
+                              color: BingoPalette.line, width: .6))),
               child: child)));
 }
 
@@ -105,14 +113,26 @@ class _DefaultBubblePainter extends CustomPainter {
         ..close();
     }
     canvas.drawPath(
-        path, Paint()..color = isUser ? BingoPalette.userBubble : Colors.white);
+        path.shift(const Offset(0, 2)),
+        Paint()
+          ..color = isUser
+              ? const Color(0x18B06242)
+              : const Color(0x1478563E)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5));
     canvas.drawPath(
         path,
         Paint()
-          ..color =
-              isUser ? BingoPalette.userBubbleBorder : const Color(0xFFD5D0D2)
+          ..color = isUser
+              ? BingoPalette.userBubble
+              : BingoPalette.assistantBubble);
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = isUser
+              ? BingoPalette.userBubbleBorder
+              : BingoPalette.assistantBubbleBorder
           ..style = PaintingStyle.stroke
-          ..strokeWidth = .6);
+          ..strokeWidth = .8);
     canvas.restore();
   }
 

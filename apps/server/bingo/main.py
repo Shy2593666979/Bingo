@@ -162,7 +162,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(
         title=resolved_settings.app.name,
-        version="0.1.0",
+        version="1.0",
         lifespan=lifespan,
     )
     application.add_middleware(RequestLoggingMiddleware)

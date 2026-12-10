@@ -94,12 +94,10 @@ class MessageBubble extends StatelessWidget {
                           Text(
                             message.content,
                             style: TextStyle(
-                              color: defaultStyle
-                                  ? const Color(0xFF222222)
-                                  : ChatScene.ink,
+                              color: ChatScene.ink,
                               fontSize: 16,
                               fontWeight: FontWeight.w400,
-                              height: defaultStyle ? 1.35 : 1.4,
+                              height: defaultStyle ? 1.38 : 1.4,
                               letterSpacing: 0,
                             ),
                           ),

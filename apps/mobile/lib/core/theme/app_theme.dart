@@ -53,10 +53,15 @@ abstract final class BingoPalette {
   static const line = Color(0xFFECE2D6);
   static const softSurface = Color(0xFFF7EFE5);
   static const voiceSurface = Color(0xFFF3EADF);
-  // Conversation colors remain independent of the app's navigation accent.
-  static const userBubble = Color(0xFFE7FECC);
-  static const userBubbleBorder = Color(0xFFB7C4CA);
-  static const online = Color(0xFF63BB68);
+  // Warm cream editorial conversation tokens (Style A: soft cream paper + warm peach user bubble).
+  static const chatCanvas = Color(0xFFF7F1E8);
+  static const assistantBubble = Color(0xFFFFFDF9);
+  static const assistantBubbleBorder = Color(0xFFEAE0D4);
+  static const chatFieldSurface = Color(0xFFFFFDF9);
+  static const chatTimePill = Color(0xFFEDE3D7);
+  static const userBubble = Color(0xFFFDE4D6);
+  static const userBubbleBorder = Color(0xFFEFCBB7);
+  static const online = Color(0xFF5EA86A);
   static const accentBorder = Color(0xFFE7DDD0);
   static const avatarButton = blush;
   static const avatarButtonInk = primary;

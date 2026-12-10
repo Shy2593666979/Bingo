@@ -2,11 +2,14 @@ import asyncio
 import json
 import re
 
+import httpx
 import pytest
 from sqlmodel import select
 
+from bingo.agent.decision_model_client import DecisionModelClient
 from bingo.agent.model_client import ModelTextDelta
 from bingo.agent.social_runtime import parse_intent
+from bingo.config import DecisionModelSettings
 from bingo.db.models.groups import ChatGroup, GroupRun
 from tests.api_support import api_payload
 from tests.test_group_chat import P, create, group_app, wait  # noqa: F401
@@ -77,6 +80,57 @@ def send(client, headers, group, **kwargs):
 
 def rows(client, headers, group):
     return api_payload(client.get(P + f"/groups/{group['id']}/messages", headers=headers))
+
+
+@pytest.mark.parametrize("location", [False, True])
+def test_http_decision_selects_first_responder_then_stops(v2, location):
+    client, ((headers, _), _), roles, model = v2
+    calls = []
+    selected = roles[-1]["id"]
+
+    def handler(request):
+        body = json.loads(request.content)
+        calls.append(body)
+        questions = body["questions"]
+        if "intent" in questions:
+            answers = {key: {"choice": "casual" if key == "intent" else "no"} for key in questions}
+        elif body["state"]["replies_since_user"] == 0:
+            assert set(questions["next_turn"]["criteria"]) == {r["id"] for r in roles}
+            assert (body["state"]["latest_user"]["attachment"] is not None) == location
+            answers = {"next_turn": {"choice": selected}}
+        else:
+            assert body["state"]["replies_since_user"] == 1
+            answers = {"next_turn": {"choice": "finish"}, "continuation": {"choice": "finish"}}
+        return httpx.Response(200, json={"answers": answers})
+
+    router = DecisionModelClient(
+        DecisionModelSettings(
+            endpoint="https://example.test/compatible-mode/v1/systemone", api_key="test"
+        ),
+        transport=httpx.MockTransport(handler),
+    )
+    client.app.state.services.group_chat.decision_model = router
+    group = create(client, headers, roles)
+    payload = {"content": "hello"}
+    if location:
+        payload = {
+            "content": "[位置] 图书馆",
+            "location": {
+                "name": "图书馆",
+                "address": "北京",
+                "latitude": 39.9,
+                "longitude": 116.4,
+                "coordinate_system": "GCJ-02",
+                "source": "poi",
+                "precision": "point",
+            },
+        }
+    result = send(client, headers, group, **payload)
+    assert result.status_code == 200
+    wait(client)
+    ai = [m for m in rows(client, headers, group) if m["sender_type"] == "assistant"]
+    assert [m["sender_role_id"] for m in ai] == [selected]
+    assert len(calls) == 3
 
 
 def test_system_one_serial_turns_use_fresh_completed_history(v2):

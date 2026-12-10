@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:bingo/core/theme/home_palette.dart';
 import 'package:bingo/shared/widgets/avatar_frame.dart';
 
 class UserAvatar extends StatelessWidget {
@@ -22,11 +23,11 @@ class UserAvatar extends StatelessWidget {
   final Gradient? backgroundGradient;
   final TextStyle? initialTextStyle;
 
-  static const initialBackground = Color(0xFFF7E8EE);
-  static const initialForeground = Color(0xFF8D5368);
-  static const emptyBackground = Color(0xFFF5F3F4);
+  static const initialBackground = HomePalette.accentSoft;
+  static const initialForeground = HomePalette.heroSubInk;
+  static const emptyBackground = HomePalette.pillIdle;
 
-  /// A single quiet rose palette keeps personal identity consistent on every page.
+  /// The same warm cream and brown identity palette follows the user everywhere.
   static ({Color background, Color foreground}) toneFor(String username) =>
       (background: initialBackground, foreground: initialForeground);
 
@@ -72,7 +73,8 @@ class UserAvatar extends StatelessWidget {
                 child: content));
   }
 
-  Widget _frame(Widget child) => AvatarFrame(size: size, child: child);
+  Widget _frame(Widget child) => AvatarFrame(
+      size: size, color: backgroundColor ?? initialBackground, child: child);
 
   @override
   Widget build(BuildContext context) {
