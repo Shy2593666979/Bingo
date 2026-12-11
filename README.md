@@ -37,25 +37,28 @@
 
 <p align="center"><sub>2026-12-11 · 当前本地开发预览的真实 Android 截图，使用独立演示账号，已裁去系统状态栏。预览包含尚未合入仓库的改动，不代表已发布安装包；素材来源见 <a href="docs/media/README.md">展示素材说明</a>。</sub></p>
 
-## 视频演示
+## 视频演示 · 2026-12-11 新录制
 
-### 创建搭子与声音复刻
+点击封面打开 MP4，看看当前开发预览的实际运行过程。
 
-从填写人物资料、录音和云端复刻，到试听、保存搭子，再用熟悉的声音聊天。
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/media/20261211-app-tour.mp4"><img src="docs/media/20261211-app-tour-poster.webp" width="260" alt="点击观看新版 App 页面浏览 MP4：一起坐坐页面的实录封面" /></a><br />
+      <b>新版 App 页面浏览 · 37 秒</b><br />
+      <sub>首页 → 聊天列表 → 娱乐 → 社区 → 我的 → 创建搭子</sub><br />
+      <a href="docs/media/20261211-app-tour.mp4">观看 MP4</a>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/media/20261211-image-chat-demo.mp4"><img src="docs/media/20261211-image-chat-demo-poster.webp" width="260" alt="点击观看真实图文回复 MP4：搭子返回故宫照片和参观建议" /></a><br />
+      <b>真实图文回复 · 34 秒</b><br />
+      <sub>发送消息 → 联网搜索 → 文字回复 → 图片加载</sub><br />
+      <a href="docs/media/20261211-image-chat-demo.mp4">观看 MP4</a>
+    </td>
+  </tr>
+</table>
 
-https://github.com/user-attachments/assets/c9ae5d3a-cd0b-4840-9008-ed53483a692f
-
-[下载 MP4](docs/media/create-partner-demo.mp4)
-
-### 来电与实时通话
-
-按住说话、收到来电、接听并交流，最后挂断。演示包含实际播放的 AI 语音。
-
-https://github.com/user-attachments/assets/67c8b42a-919f-4d24-955d-a84316d45b52
-
-[下载 MP4](docs/media/incoming-call-demo.mp4)
-
-<sub>两段均为此前录制的真实 App 演示，使用独立演示账号和合成演示音源；界面配色以新版截图为准。录制与声音来源见 <a href="docs/media/README.md">素材说明</a>。</sub>
+<sub>两段均为本次新录制的 Android 模拟器画面，使用独立演示账号，正常速度、无声录屏。图文演示实际发送消息并调用模型与搜索服务；没有用预设回复替代生成过程。仅裁去系统状态栏和录制末尾的停留，详见 <a href="docs/media/README.md">素材说明</a>。</sub>
 
 ## 可以一起做什么
 
