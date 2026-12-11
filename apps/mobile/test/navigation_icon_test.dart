@@ -27,7 +27,7 @@ void main() {
         final height = tester.getSize(find.byType(ReferenceNavigation)).height;
         homeHeight ??= height;
         expect(height, homeHeight, reason: 'tab $selected, text scale $scale');
-        expect(height, closeTo(64 + (13 * scale - 13) * 1.4 + 24, .01));
+        expect(height, closeTo(62 + (11.5 * scale - 11.5) * 1.4 + 24, .01));
         expect(tester.takeException(), isNull);
       }
     }

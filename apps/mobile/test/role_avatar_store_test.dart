@@ -56,7 +56,7 @@ void main() {
 
     test('saved colors are restored for profiles and group snapshots',
         () async {
-      disk['account/avatar_background:executive-copy'] = '${0xFFE1F1EA}';
+      disk['account/avatar_background:executive-copy'] = '${0xFFFBECE4}';
       RoleAvatarStore.selectUser('account');
       RoleOption.fromJson({
         'id': 'executive-copy',
@@ -70,25 +70,25 @@ void main() {
         'active': true,
       });
       await Future<void>.delayed(Duration.zero);
-      expect(RoleAvatarStore.backgroundFor('custom-name'), 0xFFE1F1EA);
-      expect(RoleAvatarStore.backgroundFor('group-alias'), 0xFFE1F1EA);
+      expect(RoleAvatarStore.backgroundFor('custom-name'), 0xFFFBECE4);
+      expect(RoleAvatarStore.backgroundFor('group-alias'), 0xFFFBECE4);
       expect(writes, isEmpty);
     });
 
-    test('previous saved hues soften once and remain stable on restart',
+    test('previous saved hues migrate to warm cream once and stay on restart',
         () async {
       disk['account/avatar_background:role'] = '${0xFFF5EDDC}';
       RoleAvatarStore.selectUser('account');
       RoleAvatarStore.set('companion', null, roleId: 'role');
       await Future<void>.delayed(Duration.zero);
-      expect(RoleAvatarStore.backgroundFor('companion'), 0xFFF6EEE7);
-      expect(jsonDecode(disk['account/avatar_background:role']!), 0xFFF6EEE7);
+      expect(RoleAvatarStore.backgroundFor('companion'), 0xFFF6ECE1);
+      expect(jsonDecode(disk['account/avatar_background:role']!), 0xFFF6ECE1);
       expect(writes, hasLength(1));
       RoleAvatarStore.clear();
       RoleAvatarStore.selectUser('account');
       RoleAvatarStore.set('companion', null, roleId: 'role');
       await Future<void>.delayed(Duration.zero);
-      expect(RoleAvatarStore.backgroundFor('companion'), 0xFFF6EEE7);
+      expect(RoleAvatarStore.backgroundFor('companion'), 0xFFF6ECE1);
       expect(writes, hasLength(1));
     });
 

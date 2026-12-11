@@ -373,7 +373,8 @@ def test_unselected_builtin_companions_appear_in_community_and_can_be_added_with
     assert reinstalled["id"] == role_id("girlfriend")
     assert len(api_payload(client.get(P + "/roles"))) == 2
 
-    # Installing an unselected built-in grants the real official built-in role (not a duplicate clone).
+    # Installing an unselected built-in grants the real official role,
+    # rather than a duplicate clone.
     added = api_payload(
         client.post(P + f"/community/characters/{community_share_id('bestie')}/install")
     )

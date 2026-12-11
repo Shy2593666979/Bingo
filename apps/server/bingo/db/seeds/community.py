@@ -208,7 +208,7 @@ def seed_community_characters(connection):
 
 
 def seed_builtin_community_shares(connection):
-    """Publish the 12 official built-in companions to Community so unselected ones can be added later."""
+    """Publish the 12 official companions so unselected ones can be added later."""
     now = beijing_now()
     for entry in BUILTIN_COMMUNITY_CHARACTERS:
         character = entry.character

@@ -35,7 +35,7 @@ void main() {
           (widget) => widget is AssistantAvatar && widget.size == size);
       final padding = tester.widget<Padding>(
           find.descendant(of: avatar, matching: find.byType(Padding)));
-      expect(padding.padding, EdgeInsets.all(size * .035));
+      expect(padding.padding, EdgeInsets.all(size * .03));
     }
     expect(tester.takeException(), isNull);
   });

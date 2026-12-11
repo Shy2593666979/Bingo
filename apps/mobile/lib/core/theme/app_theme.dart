@@ -38,7 +38,7 @@ abstract final class BingoPalette {
   static const primary = Color(0xFFD96141);
   static const primaryText = Color(0xFFB54325);
   static const sage = Color(0xFFE67A56);
-  static const muted = Color(0xFF837971);
+  static const muted = Color(0xFF776D65);
   static const surface = Color(0xFFFCF7F0);
   static const pageTop = Color(0xFFF5EDE3);
   static const pageBottom = Color(0xFFF5EDE3);
