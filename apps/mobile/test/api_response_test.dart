@@ -197,6 +197,23 @@ void main() {
             .having((error) => error.message, 'message', '录入时间太短，请重新尝试')));
   });
 
+  test('validation errors retain the field and show a useful portrait message',
+      () async {
+    statusCode = 422;
+    responseData = {
+      'code': 422,
+      'message': '请求参数错误',
+      'data': [
+        {'field': 'body.avatar_data', 'message': 'Value error, 请上传有效的裁剪头像'}
+      ]
+    };
+    expect(
+        gateway.saveRole(name: '格式测试', prompt: '自然聊天'),
+        throwsA(isA<ApiException>()
+            .having((e) => e.fields, 'fields', ['body.avatar_data']).having(
+                (e) => e.message, 'message', '人物头像：请上传有效的裁剪头像')));
+  });
+
   test('region update and 204 deletion use authenticated REST', () async {
     responseData = {
       'code': 0,

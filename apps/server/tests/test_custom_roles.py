@@ -59,6 +59,30 @@ def create_role(client, name="知心姐姐", **values):
     return api_payload(response)
 
 
+def test_creation_accepts_webp_portrait_from_existing_mobile_clients(client):
+    import io
+
+    from PIL import Image
+
+    output = io.BytesIO()
+    with Image.new("RGBA", (32, 32), (231, 165, 120, 128)) as image:
+        image.save(output, format="WEBP", lossless=True)
+    role = create_role(client, avatar_data=base64.b64encode(output.getvalue()).decode())
+    image = Image.open(io.BytesIO(base64.b64decode(role["avatar_data"])))
+    assert image.format == "PNG"
+    assert image.getpixel((0, 0))[3] == 128
+
+
+def test_role_validation_reports_the_actual_field(client):
+    response = client.post(
+        "/api/v1/roles",
+        json={"name": "头像格式测试", "prompt": "自然聊天", "avatar_data": "broken"},
+    )
+    assert response.status_code == 422
+    assert response.json()["message"] == "头像无法使用，请重新选择或上传头像"
+    assert response.json()["data"][0]["field"] == "body.avatar_data"
+
+
 def test_builtin_default_personalities_apply_to_chat_context(client):
     expected = {
         "女朋友": "温柔体贴",

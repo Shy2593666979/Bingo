@@ -17,13 +17,58 @@ import 'package:bingo/features/chat/models/chat_message.dart';
 import 'package:bingo/features/chat/models/chat_location.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode});
+  const ApiException(this.message, {this.statusCode, this.fields = const []});
 
   final String message;
   final int? statusCode;
+  final List<String> fields;
 
   @override
   String toString() => message;
+}
+
+ApiException _responseError(Map<String, dynamic> error, int? status) {
+  final detail = error['data'] is List ? error['data'] : error['detail'];
+  final fields = <String>[];
+  String? firstDetail;
+  if (detail is List) {
+    for (final item in detail.whereType<Map>()) {
+      final location = item['field'] ?? item['loc'];
+      final field =
+          location is List ? location.join('.') : location?.toString();
+      if (field != null) fields.add(field);
+      firstDetail ??= (item['message'] ?? item['msg'])?.toString();
+    }
+  }
+  var message = error['message']?.toString() ??
+      (error['detail'] is String
+          ? error['detail'] as String
+          : '请求失败 ($status)');
+  if (message == '请求参数错误' && fields.isNotEmpty) {
+    final field = fields.first.split('.').last;
+    const labels = {
+      'avatar_data': '人物头像',
+      'name': '人物名称',
+      'character_name': '人物名称',
+      'background': '人物背景',
+      'prompt': '人物背景',
+      'speaking_style': '说话风格',
+      'relationship': '人物关系',
+      'role_type': '人物关系',
+      'personality_tags': '性格标签',
+      'traits': '性格标签',
+      'voice_id': '人物声音',
+      'voice_source_id': '人物声音'
+    };
+    final label = labels[field];
+    if (label != null) {
+      final detail = firstDetail?.replaceFirst(RegExp(r'^Value error,\s*'), '');
+      message = detail != null && RegExp(r'[\u4e00-\u9fff]').hasMatch(detail)
+          ? '$label：$detail'
+          : '请检查$label的填写内容';
+    }
+  }
+  return ApiException(message, statusCode: status, fields: fields);
 }
 
 sealed class ChatStreamEvent {
@@ -1896,7 +1941,7 @@ class HttpApiGateway
       var message = '请求失败 (${response.statusCode})';
       try {
         final error = jsonDecode(payload) as Map<String, dynamic>;
-        message = (error['message'] ?? error['detail']) as String? ?? message;
+        throw _responseError(error, response.statusCode);
       } on FormatException {
         if (payload.isNotEmpty) message = payload;
       }
@@ -1912,7 +1957,8 @@ class HttpApiGateway
         decoded.containsKey('code') &&
         decoded.containsKey('data')) {
       if (decoded['code'] != 0) {
-        throw ApiException(decoded['message']?.toString() ?? '请求失败');
+        throw _responseError(
+            decoded, decoded['code'] is int ? decoded['code'] as int : null);
       }
       return decoded['data'];
     }
