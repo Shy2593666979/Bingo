@@ -20,18 +20,14 @@
 
 ## 看看现在的 Bingo
 
-暖奶油底色、陶橙点缀和熟悉的搭子头像，串起首页、聊天、娱乐、社区与个人空间。
+和一位搭子说说话，或和大家一起聊聊、玩一局。
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/media/20261211-home.webp" width="240" alt="Bingo 首页：搭子立绘、切换卡片、小聚入口和最近聊天" /><br /><sub><b>今天，想和谁一起？</b><br />从熟悉的搭子开始一天</sub></td>
-    <td align="center" width="33%"><img src="docs/media/20261211-entertainment.webp" width="240" alt="一起坐坐：真心话大冒险、狼人杀与搭子列表" /><br /><sub><b>一起坐坐</b><br />聊点真心话，或来一局推理</sub></td>
-    <td align="center" width="33%"><img src="docs/media/20261211-community.webp" width="240" alt="搭子社区：今日精选、分类和可添加的社区角色" /><br /><sub><b>发现新搭子</b><br />浏览社区，也分享自己的创作</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/media/20261211-create.webp" width="240" alt="创建搭子：头像、透明立绘、人物名称与关系" /><br /><sub><b>亲手创造</b><br />从名字、头像和关系开始</sub></td>
-    <td align="center"><img src="docs/media/20261211-image-chat.webp" width="240" alt="图文聊天：文字气泡与按比例展示的校园图片交替出现" /><br /><sub><b>聊天，也能图文并茂</b><br />文字接着图片，信息自然展开</sub></td>
-    <td align="center"><img src="docs/media/20261211-profile.webp" width="240" alt="我的：搭子、群聊、音色、分享、收藏与设置" /><br /><sub><b>我的空间</b><br />搭子、音色和收藏集中管理</sub></td>
+    <td align="center" width="25%"><img src="docs/media/20261211-group-chat.webp" width="210" alt="群聊：和多位搭子讨论周末野餐，各自接话" /><br /><sub><b>群聊</b></sub></td>
+    <td align="center" width="25%"><img src="docs/media/20261211-single-chat.webp" width="210" alt="单聊：和搭子分享一天的心情" /><br /><sub><b>单聊</b></sub></td>
+    <td align="center" width="25%"><img src="docs/media/20261211-entertainment.webp" width="210" alt="一起坐坐：真心话大冒险与狼人杀" /><br /><sub><b>一起坐坐</b></sub></td>
+    <td align="center" width="25%"><img src="docs/media/20261211-home.webp" width="210" alt="首页：搭子立绘与最近聊天" /><br /><sub><b>首页</b></sub></td>
   </tr>
 </table>
 
@@ -39,13 +35,9 @@
 
 ## 演示
 
-**认识你的搭子**
-
-https://github.com/user-attachments/assets/fef6cc17-4c24-4fb2-a3ca-c34a466927c8
-
-**图文对话**
-
-https://github.com/user-attachments/assets/d22c40e7-4c0d-4883-90e6-29f81057ad7c
+| 认识你的搭子 | 图文对话 |
+| :---: | :---: |
+| https://github.com/user-attachments/assets/fef6cc17-4c24-4fb2-a3ca-c34a466927c8 | https://github.com/user-attachments/assets/d22c40e7-4c0d-4883-90e6-29f81057ad7c |
 
 ## 可以一起做什么
 
