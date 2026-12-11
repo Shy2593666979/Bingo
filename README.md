@@ -37,6 +37,26 @@
 
 <p align="center"><sub>2026-12-11 · 当前本地开发预览的真实 Android 截图，使用独立演示账号，已裁去系统状态栏。预览包含尚未合入仓库的改动，不代表已发布安装包；素材来源见 <a href="docs/media/README.md">展示素材说明</a>。</sub></p>
 
+## 视频演示
+
+### 创建搭子与声音复刻
+
+从填写人物资料、录音和云端复刻，到试听、保存搭子，再用熟悉的声音聊天。
+
+https://github.com/user-attachments/assets/c9ae5d3a-cd0b-4840-9008-ed53483a692f
+
+[下载 MP4](docs/media/create-partner-demo.mp4)
+
+### 来电与实时通话
+
+按住说话、收到来电、接听并交流，最后挂断。演示包含实际播放的 AI 语音。
+
+https://github.com/user-attachments/assets/67c8b42a-919f-4d24-955d-a84316d45b52
+
+[下载 MP4](docs/media/incoming-call-demo.mp4)
+
+<sub>两段均为此前录制的真实 App 演示，使用独立演示账号和合成演示音源；界面配色以新版截图为准。录制与声音来源见 <a href="docs/media/README.md">素材说明</a>。</sub>
+
 ## 可以一起做什么
 
 | 能力 | 在 Bingo 中的体验 |
@@ -147,13 +167,9 @@ flutter test
 - [声音复刻指南](docs/voice-cloning.md) · [展示素材与演示来源](docs/media/README.md)
 
 <details>
-<summary>早期视频与动态演示</summary>
+<summary>早期 GIF 动态演示</summary>
 
 以下素材保留以展示交互流程，录制于早期版本，配色、页面与菜单以新版截图为准。
-
-| 声音复刻流程 | 来电与实时通话 |
-| :---: | :---: |
-| https://github.com/user-attachments/assets/c9ae5d3a-cd0b-4840-9008-ed53483a692f | https://github.com/user-attachments/assets/67c8b42a-919f-4d24-955d-a84316d45b52 |
 
 <table>
   <tr>
@@ -161,8 +177,6 @@ flutter test
     <td align="center" width="50%"><img src="docs/media/companion-moments-preview.gif" width="260" alt="早期版本：聊天菜单与一起专注" /><br /><sub>聊天菜单与一起专注</sub></td>
   </tr>
 </table>
-
-视频使用独立演示账号和合成演示音源。录制与声音来源见[素材说明](docs/media/README.md)。
 
 </details>
 
