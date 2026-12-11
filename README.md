@@ -57,7 +57,7 @@
 
 想了解一处风景，或计划一次旅行，搭子可以联网查询，再把文字和图片一起发给你。照片按原始比例展示，加载失败可点击重试；自动朗读会跳过图片链接。
 
-图文回复目前处于开发预览，相关功能代码尚未随文档更新合入仓库。
+图文回复需要在服务端配置联网搜索，图片展示取决于来源站点的可访问性。
 
 ## 技术结构
 
@@ -142,20 +142,6 @@ flutter test
 - [工具扩展](docs/tools.md) · [API 与地区信息](docs/api-and-location.md)
 - [后台任务](docs/background-jobs.md) · [回访与早安](docs/proactive-greetings.md) · [推送](docs/push.md)
 - [声音复刻指南](docs/voice-cloning.md) · [展示素材与演示来源](docs/media/README.md)
-
-<details>
-<summary>早期 GIF 动态演示</summary>
-
-以下素材保留以展示交互流程，录制于早期版本，配色、页面与菜单以新版截图为准。
-
-<table>
-  <tr>
-    <td align="center" width="50%"><img src="docs/media/girlfriend-chat.gif" width="260" alt="早期版本：甜甜的分气泡回复" /><br /><sub>分气泡聊天</sub></td>
-    <td align="center" width="50%"><img src="docs/media/companion-moments-preview.gif" width="260" alt="早期版本：聊天菜单与一起专注" /><br /><sub>聊天菜单与一起专注</sub></td>
-  </tr>
-</table>
-
-</details>
 
 ## 数据与使用边界
 
