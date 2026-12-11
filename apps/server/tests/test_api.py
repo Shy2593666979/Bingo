@@ -414,6 +414,56 @@ class _NoopTool(BaseTool):
         return ToolResult(content="ok")
 
 
+class _ImageSearchTool(_NoopTool):
+    name = "web_search"
+
+    async def run(self, context: ToolContext, **arguments: Any) -> ToolResult:
+        return ToolResult(
+            content=json.dumps(
+                {"images": [{"id": "img_1", "image_url": "https://images.test/palace.jpg"}]}
+            )
+        )
+
+
+class _ImageSelectionModel:
+    async def stream(self, messages, tools=None):
+        if messages[-1].role != "tool":
+            yield ModelToolCalls((ModelToolCall("search-1", "web_search", "{}"),))
+            return
+        result = json.loads(messages[-1].content)
+        assert "image_delivery" in result
+        for delta in ["看看太和殿。", "[[im", "age:img_", "1]]", "再聊聊行程。"]:
+            yield ModelTextDelta(delta)
+
+
+def test_image_references_resolve_before_streaming_and_history_storage(client):
+    client.app.state.runtime = AgentRuntime(
+        _ImageSelectionModel(),
+        ToolRegistry([_ImageSearchTool()]),
+        assistant_name="Bingo",
+        persona="可靠",
+        timezone="Asia/Shanghai",
+    )
+    client.app.state.chat_runs = ChatRunService(
+        client.app.state.database.session_factory,
+        client.app.state.runtime,
+    )
+    response = client.post("/api/v1/chat/stream", json={"content": "看看故宫照片"})
+    assert response.status_code == 200
+    events = [json.loads(line) for line in response.text.splitlines()]
+    assert [e["content"] for e in events if e["type"] == "segment"] == [
+        "看看太和殿。",
+        "https://images.test/palace.jpg",
+        "再聊聊行程。",
+    ]
+    history = api_payload(
+        client.get(f"/api/v1/conversations/{events[0]['conversation_id']}/messages")
+    )
+    assert "https://images.test/palace.jpg" in history[-1]["content"]
+    assert "[[image:" not in response.text
+    assert "[[image:" not in history[-1]["content"]
+
+
 class _AlarmModelClient:
     async def complete(self, messages: list[ModelMessage]) -> str:
         return "unused"

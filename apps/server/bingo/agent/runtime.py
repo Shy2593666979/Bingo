@@ -25,6 +25,7 @@ from bingo.services.logging import log_event
 from bingo.tools import ToolRegistry
 from bingo.tools.base import ToolContext
 from bingo.utils.assistant_text import AssistantTextCleaner, clean_assistant_text
+from bingo.utils.reply_images import ReplyImageReferences
 from bingo.utils.segments import split_complete_segments
 
 MAX_TOOL_TURNS = 8
@@ -284,6 +285,7 @@ class AgentRuntime:
                 role="user", content=history[-1].content, image_data_urls=image_data_urls
             )
         visible_reply: list[str] = []
+        image_references = ReplyImageReferences()
         delivered_segments: list[str] = []
         pending = ""
         tool_context = ToolContext(
@@ -303,7 +305,7 @@ class AgentRuntime:
                     run_handle.cancelled,
                 ):
                     if isinstance(event, ModelTextDelta):
-                        text = cleaner.feed(event.content)
+                        text = cleaner.feed(image_references.feed(event.content))
                         if not text:
                             continue
                         if include_text_deltas:
@@ -317,7 +319,7 @@ class AgentRuntime:
                             yield {"type": "segment", "content": segment}
                     elif isinstance(event, ModelToolCalls):
                         tool_calls = event.calls
-                tail = cleaner.feed("", final=True)
+                tail = cleaner.feed(image_references.feed("", final=True), final=True)
                 if tail:
                     if include_text_deltas:
                         yield {"type": "text_delta", "content": tail}
@@ -370,10 +372,15 @@ class AgentRuntime:
                     raise
                 if result.client_event:
                     yield result.client_event
+                tool_content = (
+                    image_references.register(result.content)
+                    if call.name == "web_search"
+                    else result.content
+                )
                 history.append(
                     ModelMessage(
                         role="tool",
-                        content=result.content,
+                        content=tool_content,
                         tool_call_id=call.call_id,
                     )
                 )
@@ -408,6 +415,13 @@ class AgentRuntime:
                 yield {"type": "segment", "content": segment}
 
         reply = "".join(visible_reply).strip()
+        log_event(
+            logger,
+            logging.INFO,
+            "agent.images_delivered",
+            run_id=run_handle.run_id,
+            count=image_references.delivered_count,
+        )
         if not reply:
             yield {"type": "error", "message": "暂时没有生成有效回复，请再试一次"}
             return

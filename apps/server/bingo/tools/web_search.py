@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import re
 from html.parser import HTMLParser
 from typing import Any
@@ -7,12 +8,14 @@ from urllib.parse import urlencode, urlparse
 
 import httpx
 
+from bingo.services.logging import log_event
 from bingo.tools.base import BaseTool, ToolContext, ToolResult
 from bingo.utils.http_client import shared_tls_context
 
 _SEARCH_URL = "https://cn.bing.com/search"
 _IMAGE_SEARCH_URL = "https://cn.bing.com/images/async"
 _BAIDU_IMAGE_SEARCH_URL = "https://image.baidu.com/search/acjson"
+logger = logging.getLogger(__name__)
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36"
@@ -423,6 +426,16 @@ class WebSearchTool(BaseTool):
         }
         if errors:
             content["errors"] = errors
+        log_event(
+            logger,
+            logging.INFO,
+            "web_search.results",
+            queries=queries,
+            include_images=include_images,
+            image_count=len(content.get("images", [])),
+            count=len(content["results"]),
+            outcome="partial_error" if errors else "ok",
+        )
         return ToolResult(content=json.dumps(content, ensure_ascii=False))
 
     async def _search_with_images(self, client, query, search_query, max_results, max_images):

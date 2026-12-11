@@ -33,6 +33,9 @@ SAFE_FIELDS = frozenset(
         "provider",
         "audio_bytes",
         "outcome",
+        "queries",
+        "include_images",
+        "image_count",
     }
 )
 

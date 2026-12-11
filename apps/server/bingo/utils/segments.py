@@ -17,6 +17,8 @@ HEADING_ONLY = re.compile(
 
 def _is_sentence_mark(text: str, index: int) -> bool:
     character = text[index]
+    if character == "!" and text[index + 1 : index + 2] == "[":
+        return False  # A Markdown image prefix belongs to the image, not a spoken bubble.
     if re.search(r"(?:https?://|www\.)\S*$", text[: index + 1]):
         return character in "。！？…"
     if character in SENTENCE_MARKS:
