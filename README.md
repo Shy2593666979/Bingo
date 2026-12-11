@@ -39,24 +39,21 @@
 
 ## 视频演示 · 2026-12-11 新录制
 
-点击封面打开 MP4，看看当前开发预览的实际运行过程。
+### 新版 App 页面浏览 · 37 秒
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/media/20261211-app-tour.mp4"><img src="docs/media/20261211-app-tour-poster.webp" width="260" alt="点击观看新版 App 页面浏览 MP4：一起坐坐页面的实录封面" /></a><br />
-      <b>新版 App 页面浏览 · 37 秒</b><br />
-      <sub>首页 → 聊天列表 → 娱乐 → 社区 → 我的 → 创建搭子</sub><br />
-      <a href="docs/media/20261211-app-tour.mp4">观看 MP4</a>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/media/20261211-image-chat-demo.mp4"><img src="docs/media/20261211-image-chat-demo-poster.webp" width="260" alt="点击观看真实图文回复 MP4：搭子返回故宫照片和参观建议" /></a><br />
-      <b>真实图文回复 · 34 秒</b><br />
-      <sub>发送消息 → 联网搜索 → 文字回复 → 图片加载</sub><br />
-      <a href="docs/media/20261211-image-chat-demo.mp4">观看 MP4</a>
-    </td>
-  </tr>
-</table>
+首页 → 聊天列表 → 娱乐 → 社区 → 我的 → 创建搭子。
+
+https://github.com/user-attachments/assets/fef6cc17-4c24-4fb2-a3ca-c34a466927c8
+
+[下载 MP4](docs/media/20261211-app-tour.mp4)
+
+### 真实图文回复 · 34 秒
+
+发送消息 → 联网搜索 → 文字回复 → 图片加载。
+
+https://github.com/user-attachments/assets/54f195c3-0e26-4065-9978-1209920560f1
+
+[下载 MP4](docs/media/20261211-image-chat-demo.mp4)
 
 <sub>两段均为本次新录制的 Android 模拟器画面，使用独立演示账号，正常速度、无声录屏。图文演示实际发送消息并调用模型与搜索服务；没有用预设回复替代生成过程。仅裁去系统状态栏和录制末尾的停留，详见 <a href="docs/media/README.md">素材说明</a>。</sub>
 
