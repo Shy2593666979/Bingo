@@ -4,9 +4,24 @@
 
 `bingo-architecture-v2.webp` 为用户确认的新版技术架构图：安全接入、业务层与外部服务各展示四项。采用内置 image_gen 生成、无损 WebP 编码。它不是应用截图；[生成与校对提示词](bingo-architecture-v2-prompt.md)保留供后续更新。
 
-## 当前截图与 GIF
+## 当前开发预览截图（2026-12-11）
 
-2026 年 10 月 10 日更新。`login.png`、`companion-space.png`、`chat-starters.png`、`companion-detail.png`、`create-companion.png` 和 `my-profile.png` 来自当前 release APP 的真实运行界面。
+以下六张来自本地开发预览版在 Android 模拟器中的真实运行界面，使用独立演示账号。原始截图为 1080 × 2400，移除顶部 72 像素系统状态栏，等比例缩小至 540 × 1164，并编码为 WebP。未重绘界面、替换文案或拼接成功状态；不包含手机号、密码、令牌、服务配置或个人录音。
+
+| 文件 | 内容 |
+| --- | --- |
+| `20261211-home.webp` | 首页、搭子立绘与最近聊天 |
+| `20261211-entertainment.webp` | 一起坐坐、真心话大冒险与狼人杀；卡片装饰由 Flutter CustomPainter 绘制 |
+| `20261211-community.webp` | 社区精选与搭子列表 |
+| `20261211-create.webp` | 创建搭子的第一步，展示头像、名称与关系 |
+| `20261211-image-chat.webp` | 实际联网回复中的文字与校园图片，展示自然比例和气泡间距 |
+| `20261211-profile.webp` | 我的搭子、群聊、音色、分享、收藏及设置入口 |
+
+`20261211-logo.webp` 从项目现有 Logo 等比例缩小至 256 × 256，用于 README；没有修改应用图标。截图内联网照片来自搜索结果，版权属于原作者。界面为当前开发预览，包含尚未提交的功能改动，不代表仓库已发布版本或安装包。本次说明更新不包含功能代码发布。
+
+## 早期截图与 GIF（2026-10-10）
+
+`login.png`、`companion-space.png`、`chat-starters.png`、`companion-detail.png`、`create-companion.png` 和 `my-profile.png` 来自当时 release APP 的真实运行界面，现作为历史素材保留。
 
 使用独立演示账号，昵称、生日与聊天均为演示资料，不公开个人录音、手机号、密码、令牌或服务配置。裁去状态栏、系统导航栏与模拟器外框，仅保留应用内容，不用 HTML 模型替代实际 APP。
 
