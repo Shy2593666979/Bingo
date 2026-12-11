@@ -42,7 +42,7 @@ class ModelSettings(BaseModel):
     timeout_seconds: float = 60.0
     thinking: Literal["enabled", "disabled"] | None = None
     trust_env: bool = True
-    reuse_connections: bool = False
+    reuse_connections: bool = True
     max_output_tokens: int | None = Field(default=None, ge=128, le=32768)
 
 

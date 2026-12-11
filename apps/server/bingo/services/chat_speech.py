@@ -5,19 +5,29 @@ from contextlib import suppress
 
 from websockets.asyncio.client import connect
 
+from bingo.utils.speech_text import protected_speech_ranges, spoken_text
+
 
 def split_speech_text(text: str, *, final: bool = False):
     pieces = []
     start = 0
+    protected = protected_speech_ranges(text, final=final)
+    span = 0
     for index, character in enumerate(text):
+        while span < len(protected) and protected[span][1] <= index:
+            span += 1
+        if span < len(protected) and protected[span][0] <= index < protected[span][1]:
+            continue
         if character in "。！？!?\n" or index - start >= 99:
-            piece = text[start : index + 1].strip()
+            piece = spoken_text(text[start : index + 1])
             if any(character.isalnum() for character in piece):
                 pieces.append(piece)
             start = index + 1
     remainder = text[start:]
-    if final and any(character.isalnum() for character in remainder):
-        pieces.append(remainder.strip())
+    if final:
+        spoken = spoken_text(remainder)
+        if any(character.isalnum() for character in spoken):
+            pieces.append(spoken)
         remainder = ""
     return pieces, remainder
 
@@ -29,8 +39,12 @@ class ChatSpeechService:
 
     async def message_events(self, text: str, voice: str):
         """Read persisted text, releasing the provider when the listener stops."""
+        pieces = split_speech_text(text, final=True)[0]
+        if not pieces:
+            yield {"type": "audio_done"}
+            return
         sentences = asyncio.Queue()
-        for piece in split_speech_text(text, final=True)[0]:
+        for piece in pieces:
             sentences.put_nowait(piece)
         sentences.put_nowait(None)
         output = asyncio.Queue(maxsize=128)
@@ -123,9 +137,15 @@ class ChatSpeechService:
                             speech.cancel()
                         if event["type"] == "segment" and synchronize_bubbles:
                             await output.put({**event, "segment_index": segment_index})
-                            await enqueue(
-                                {"text": event["content"], "segment_index": segment_index}
-                            )
+                            spoken = spoken_text(event["content"])
+                            if any(character.isalnum() for character in spoken):
+                                await enqueue({"text": spoken, "segment_index": segment_index})
+                            else:
+                                # The image bubble is visible, but it owns no audio.
+                                # Complete its index so playback pacing can move on.
+                                await output.put(
+                                    {"type": "audio_segment_done", "segment_index": segment_index}
+                                )
                             segment_index += 1
                         else:
                             await output.put(event)
@@ -193,11 +213,9 @@ class ChatSpeechService:
                     break
             while (item := await sentences.get()) is not None:
                 segment_index = item["segment_index"] if isinstance(item, dict) else None
-                pieces = (
-                    split_speech_text(item["text"], final=True)[0]
-                    if isinstance(item, dict)
-                    else [item]
-                )
+                pieces = split_speech_text(
+                    item["text"] if isinstance(item, dict) else item, final=True
+                )[0]
                 for sentence in pieces:
                     await socket.send(
                         json.dumps(

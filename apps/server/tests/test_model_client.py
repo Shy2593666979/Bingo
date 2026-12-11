@@ -1,3 +1,7 @@
+import asyncio
+
+import pytest
+
 from bingo.agent.model_client import (
     AgentModelClient,
     ModelMessage,
@@ -82,3 +86,50 @@ def test_image_messages_select_dedicated_vision_configuration() -> None:
     assert image_model == "vision-model"
     assert options["api_key"] == "vision-key"
     assert options["base_url"] == "https://vision.example/v1"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reuse", [True, False])
+async def test_model_sessions_reuse_and_release_clients(monkeypatch, reuse):
+    settings = Settings(model={"api_key": "test", "reuse_connections": reuse})
+    model = AgentModelClient(settings)
+    clients = []
+
+    class Client:
+        closed = 0
+
+        async def close(self):
+            self.closed += 1
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            await self.close()
+
+    def create(options):
+        client = Client()
+        clients.append(client)
+        return client
+
+    monkeypatch.setattr(model, "_new_client", create)
+
+    async def session():
+        async with model._client_session(model._client_options) as client:
+            await asyncio.sleep(0)
+            return client
+
+    first, second = await asyncio.gather(session(), session())
+    assert (first is second) == reuse
+    assert len(clients) == (1 if reuse else 2)
+    if reuse:
+        assert first.closed == 0
+        async with model._client_session(model._vision_client_options) as vision:
+            assert vision is not first
+    await model.aclose()
+    await model.aclose()
+    assert all(client.closed == 1 for client in clients)
+
+
+def test_model_connection_reuse_is_enabled_by_default():
+    assert Settings().model.reuse_connections is True

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:bingo/features/chat/models/spoken_text.dart';
 import 'package:bingo/features/chat/data/reply_audio_player.dart';
 import 'package:bingo/features/group_chat/data/group_gateway.dart';
 
@@ -219,7 +220,8 @@ class GroupReplyPresenter extends ChangeNotifier {
         row = _row(id);
         if (_sound &&
             row?.status == 'completed' &&
-            !row!.content.startsWith('[[bingo.sticker.v1]]') &&
+            hasSpokenText(row!.content) &&
+            !row.content.startsWith('[[bingo.sticker.v1]]') &&
             gateway is GroupSpeechGateway) {
           final speech = gateway as GroupSpeechGateway;
           try {

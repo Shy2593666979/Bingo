@@ -24,6 +24,16 @@ class ToolRegistry:
     def definitions(self) -> list[dict[str, Any]]:
         return [tool.definition() for tool in self._tools.values()]
 
+    async def start(self) -> None:
+        for tool in self._tools.values():
+            if start := getattr(tool, "start", None):
+                await start()
+
+    async def aclose(self) -> None:
+        for tool in self._tools.values():
+            if close := getattr(tool, "aclose", None):
+                await close()
+
     async def execute(self, name: str, arguments_json: str, context: ToolContext) -> ToolResult:
         started_at = time.perf_counter()
         user_id = context.user.id if context is not None else None

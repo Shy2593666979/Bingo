@@ -124,10 +124,15 @@ class AgentModelClient:
         return self._client_options, self._model, self._api_mode, self._text_extra_body
 
     def _new_client(self, options):
-        if self._trust_env:
-            return AsyncOpenAI(**options)
+        from bingo.utils.http_client import shared_tls_context
+
         return AsyncOpenAI(
-            **options, http_client=httpx.AsyncClient(trust_env=False, timeout=options["timeout"])
+            **options,
+            http_client=httpx.AsyncClient(
+                trust_env=self._trust_env,
+                verify=shared_tls_context(trust_env=self._trust_env),
+                timeout=options["timeout"],
+            ),
         )
 
     @asynccontextmanager

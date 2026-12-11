@@ -86,6 +86,25 @@ Future<void> flush() async {
 }
 
 void main() {
+  test(
+      'image-only replies stay visible but skip speech without reporting an error',
+      () async {
+    final gateway = Gateway(), audio = Audio();
+    var errors = 0;
+    final view = presenter(gateway, audio, onError: () => errors++);
+    view.update([], sound: true);
+    view.update([
+      row(1, content: '![校园](https://images.test/campus.jpg)'),
+      row(2, content: 'https://img1.baidu.com/it/u=1,2&fm=253?w=500&h=600'),
+      row(3, content: '接下来正常聊。'),
+    ], sound: true);
+    await flush();
+    await view.idle;
+    expect(view.messages.map((message) => message.id), ['m1', 'm2', 'm3']);
+    expect(gateway.played, ['m3']);
+    expect(errors, 0);
+    view.dispose();
+  });
   testWidgets('unread generated welcomes queue even when ready before opening',
       (tester) async {
     final gateway = Gateway(),

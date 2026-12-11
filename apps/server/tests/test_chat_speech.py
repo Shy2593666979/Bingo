@@ -4,6 +4,70 @@ from types import SimpleNamespace
 import pytest
 
 from bingo.services.chat_speech import ChatSpeechService, split_speech_text
+from bingo.utils.speech_text import spoken_text
+
+
+def test_spoken_text_removes_images_and_urls_but_keeps_link_labels():
+    assert (
+        spoken_text("先看 ![校门](https://a.test/p.jpg) 再看[预约入口](https://a.test/tickets)。")
+        == "先看 再看预约入口。"
+    )
+    assert split_speech_text("https://img1.baidu.com/it/u=1,2&f=JPEG?w=667&h=500", final=True) == (
+        [],
+        "",
+    )
+
+
+def test_streamed_links_are_not_spoken_across_chunks_or_length_limit():
+    raw = "甲" * 99 + "https://a.test/photo.jpg?key=" + "x" * 220 + "&size=2!\n继续聊。"
+    pending = ""
+    pieces = []
+    for character in raw:
+        pending += character
+        ready, pending = split_speech_text(pending)
+        pieces.extend(ready)
+    pieces.extend(split_speech_text(pending, final=True)[0])
+    assert "".join(pieces) == "甲" * 99 + "继续聊。"
+
+
+@pytest.mark.asyncio
+async def test_image_only_persisted_message_never_opens_speech_provider():
+    service = ChatSpeechService(None)
+    assert [
+        event async for event in service.message_events("https://a.test/photo.jpg", "voice")
+    ] == [{"type": "audio_done"}]
+
+
+@pytest.mark.asyncio
+async def test_image_bubble_skips_speech_and_completes_its_audio_index():
+    service = ChatSpeechService(None)
+    image = "https://a.test/photo.jpg?size=large"
+    received = []
+
+    async def events():
+        for text in ["先看看。", image, "再聊聊。"]:
+            yield {"type": "segment", "content": text}
+        yield {"type": "done"}
+
+    async def synthesize(sentences, output, voice):
+        while (item := await sentences.get()) is not None:
+            received.append(item)
+            await output.put({"type": "audio_segment_done", "segment_index": item["segment_index"]})
+        await output.put({"type": "audio_done"})
+
+    service._synthesize = synthesize
+    result = [
+        event
+        async for event in service.events(
+            SimpleNamespace(events=events), "u", "r", "v", synchronize_bubbles=True
+        )
+    ]
+    assert received == [
+        {"text": "先看看。", "segment_index": 0},
+        {"text": "再聊聊。", "segment_index": 2},
+    ]
+    assert {"type": "audio_segment_done", "segment_index": 1} in result
+    assert next(event for event in result if event.get("segment_index") == 1)["content"] == image
 
 
 def test_speech_splits_inside_a_planning_bubble_and_flushes_tail():
@@ -190,7 +254,9 @@ async def test_synthesizer_tags_all_chunks_and_ends_only_after_whole_bubble(monk
     service = ChatSpeechService(cloning)
     sentences = asyncio.Queue()
     output = asyncio.Queue()
-    await sentences.put({"text": "第一句。第二句！", "segment_index": 7})
+    await sentences.put(
+        {"text": "第一句。![照片](https://a.test/p.jpg)第二句！", "segment_index": 7}
+    )
     await sentences.put(None)
     await service._synthesize(sentences, output, "voice")
     result = []

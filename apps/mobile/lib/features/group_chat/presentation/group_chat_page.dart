@@ -1,4 +1,5 @@
 import 'package:bingo/features/chat/presentation/widgets/chat_viewport_resize.dart';
+import 'package:bingo/features/chat/presentation/widgets/reply_images.dart';
 import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/appearance/chat_appearance.dart';
@@ -473,33 +474,22 @@ class _GroupChatPageState extends State<GroupChatPage>
     }
     final gateway = widget.gateway;
     final local = attachment['local_data'] as String?;
-    Widget image;
     if (local != null) {
-      image = Image.memory(base64Decode(local), fit: BoxFit.contain);
-    } else if (gateway is GroupMediaGateway) {
-      final media = gateway as GroupMediaGateway;
-      image = Image.network(media.groupImageUrl(widget.groupId, message.id),
-          headers: {
-            if (media.groupMediaToken != null)
-              'Authorization': 'Bearer ${media.groupMediaToken}'
-          },
-          fit: BoxFit.contain,
-          errorBuilder: (_, error, trace) => const SizedBox(
-              height: 90, child: Center(child: Text('图片暂时不可用'))));
-    } else {
-      image = const Text('[图片]');
+      return ChatPhoto(
+          cacheKey: 'group-local-${message.id}',
+          imageProvider: MemoryImage(base64Decode(local)));
     }
-    return GestureDetector(
-        onTap: () => showDialog<void>(
-            context: context,
-            builder: (context) =>
-                Dialog(child: InteractiveViewer(child: image))),
-        child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: ConstrainedBox(
-                constraints:
-                    const BoxConstraints(maxHeight: 220, maxWidth: 240),
-                child: image)));
+    if (gateway is GroupMediaGateway) {
+      final media = gateway as GroupMediaGateway;
+      final url = media.groupImageUrl(widget.groupId, message.id);
+      return ChatPhoto(
+          cacheKey: url,
+          imageProvider: NetworkImage(url, headers: {
+            if (media.groupMediaToken != null)
+              'Authorization': 'Bearer ${media.groupMediaToken}',
+          }));
+    }
+    return const Text('[图片]');
   }
 
   @override
@@ -900,6 +890,10 @@ class _GroupChatPageState extends State<GroupChatPage>
                       const TextStyle(fontSize: 11, color: ChatScene.muted))));
     }
     final user = message.type == 'user';
+    final replyParts = !user && message.attachment == null
+        ? splitReplyImages(message.content)
+        : const <ReplyPart>[];
+    final hasReplyImages = replyParts.any((part) => part.isImage);
     final sticker = ChatSticker.parse(message.content);
     final member = _chat.group?.members
         .where((person) => person.id == message.roleId)
@@ -939,7 +933,7 @@ class _GroupChatPageState extends State<GroupChatPage>
                     ? const Color(0x3371CEB0)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(14)),
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 7),
             child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment:
@@ -990,7 +984,8 @@ class _GroupChatPageState extends State<GroupChatPage>
                                   key: ValueKey(
                                       'group-message-surface-${message.id}'),
                                   isUser: user,
-                                  isMedia: message.attachment != null,
+                                  isMedia: message.attachment != null ||
+                                      hasReplyImages,
                                   child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
@@ -1003,6 +998,21 @@ class _GroupChatPageState extends State<GroupChatPage>
                                           StickerMessageView(sticker)
                                         else if (voice != null)
                                           voice
+                                        else if (hasReplyImages)
+                                          ReplyImages(
+                                              parts: replyParts,
+                                              textBuilder: (text) =>
+                                                  _GroupMessageSurface(
+                                                      isUser: false,
+                                                      child: Text(text,
+                                                          style: const TextStyle(
+                                                              fontSize: 16,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w400,
+                                                              height: 1.4,
+                                                              color: ChatScene
+                                                                  .ink))))
                                         else
                                           Text.rich(_contentSpan(message),
                                               style: const TextStyle(

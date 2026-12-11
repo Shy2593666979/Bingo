@@ -1,4 +1,5 @@
 import 'package:bingo/core/design/chat_scene.dart';
+import 'package:bingo/features/chat/presentation/widgets/reply_images.dart';
 import 'package:bingo/shared/widgets/avatar_frame.dart';
 import 'package:bingo/features/stickers/sticker.dart';
 import 'package:bingo/features/stickers/sticker_widgets.dart';
@@ -37,6 +38,30 @@ class MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final isUser = message.role == ChatRole.user;
     final defaultStyle = AppearanceScope.of(context).bubble == 'mint';
+    final parts = !isUser &&
+            contentOverride == null &&
+            message.imageId == null &&
+            message.imageBytes == null
+        ? splitReplyImages(message.content)
+        : const <ReplyPart>[];
+    if (parts.length > 1 && parts.any((part) => part.isImage)) {
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < parts.length; i++)
+          MessageBubble(
+              message: message.copyWith(
+                  id: '${message.id}:photo-part:$i',
+                  content: parts[i].value,
+                  status: i == parts.length - 1
+                      ? message.status
+                      : ChatMessageStatus.completed),
+              assistantRole: assistantRole,
+              showAvatar: showAvatar,
+              onAvatarTap: onAvatarTap,
+              onAvatarLongPress: onAvatarLongPress,
+              imageUrlBuilder: imageUrlBuilder,
+              imageAccessToken: imageAccessToken),
+      ]);
+    }
     final sticker = ChatSticker.parse(message.content);
     if (sticker != null) {
       return Align(
@@ -89,7 +114,8 @@ class MessageBubble extends StatelessWidget {
                         if (isUser &&
                             CompanionMomentCard.matches(message.content))
                           CompanionMomentCard(content: message.content)
-                        else if (message.imageId == null ||
+                        else if ((message.imageId == null &&
+                                message.imageBytes == null) ||
                             message.content != '[图片]')
                           Text(
                             message.content,
@@ -116,17 +142,35 @@ class MessageBubble extends StatelessWidget {
                     )),
         ));
 
-    final content = bubble;
+    final content = parts.any((part) => part.isImage)
+        ? ConstrainedBox(
+            constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * .72),
+            child: ReplyImages(
+                parts: parts,
+                textBuilder: (text) => _MessageSurface(
+                    isUser: false,
+                    isMedia: false,
+                    padding: EdgeInsets.symmetric(
+                        horizontal: 12, vertical: defaultStyle ? 8 : 10),
+                    child: Text(text,
+                        style: TextStyle(
+                            color: ChatScene.ink,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w400,
+                            height: defaultStyle ? 1.38 : 1.4,
+                            letterSpacing: 0)))))
+        : bubble;
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Padding(
         padding: EdgeInsets.only(
             top: defaultStyle
-                ? 8
+                ? 7
                 : showAvatar
                     ? 5
                     : 1,
-            bottom: defaultStyle ? 8 : 4),
+            bottom: defaultStyle ? 7 : 4),
         child: isUser
             ? content
             : Row(
@@ -283,66 +327,17 @@ class _ChatImage extends StatelessWidget {
       accessToken == null ? null : {'Authorization': 'Bearer $accessToken'};
 
   @override
-  Widget build(BuildContext context) {
-    final image = Image.network(
-      url,
-      headers: _headers,
-      width: 190,
-      height: 190,
-      fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => const SizedBox(
-        width: 190,
-        height: 90,
-        child: Center(child: Icon(Icons.broken_image_outlined)),
-      ),
-    );
-    return GestureDetector(
-      onTap: () => showDialog<void>(
-        context: context,
-        builder: (dialogContext) => Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.all(18),
-          child: InteractiveViewer(
-            child: Image.network(url, headers: _headers, fit: BoxFit.contain),
-          ),
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: image,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ChatPhoto(
+      cacheKey: url, imageProvider: NetworkImage(url, headers: _headers));
 }
 
 class _MemoryChatImage extends StatelessWidget {
   const _MemoryChatImage({required this.bytes});
-
   final Uint8List bytes;
-
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => showDialog<void>(
-        context: context,
-        builder: (_) => Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.all(18),
-          child: InteractiveViewer(
-              child: Image.memory(bytes, fit: BoxFit.contain)),
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Image.memory(
-          bytes,
-          width: 190,
-          height: 190,
-          fit: BoxFit.contain,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ChatPhoto(
+      cacheKey: 'local-photo-${identityHashCode(bytes)}',
+      imageProvider: MemoryImage(bytes));
 }
 
 class AssistantTypingBubble extends StatelessWidget {

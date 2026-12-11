@@ -36,6 +36,7 @@ model:
   api_key: ""
   model: gpt-4.1-mini
   timeout_seconds: 60
+  reuse_connections: true
 
 # Optional. When model is blank, image messages use the main model above.
 # When model is filled, api_key, base_url and api_mode must also be filled.

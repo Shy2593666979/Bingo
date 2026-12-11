@@ -112,6 +112,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         await database.initialize()
+        await tool_registry.start()
         application.state.database = database
         application.state.runtime = runtime
         application.state.party_games = games
@@ -157,6 +158,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if engagement_service is not None:
             await engagement_service.close()
         await push_service.close()
+        await tool_registry.aclose()
+        if close_model := getattr(model_client, "aclose", None):
+            await close_model()
         await database.dispose()
         log_event(logger, logging.INFO, "application.stopped")
 
